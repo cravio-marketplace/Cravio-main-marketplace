@@ -9,9 +9,11 @@ import { createClient } from "@/lib/supabase/client";
 export default function SignupPage() {
   const router=useRouter();
   const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [phone,setPhone]=useState(""); const [password,setPassword]=useState(""); const [show,setShow]=useState(false); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [sent,setSent]=useState(false); const [resending,setResending]=useState(false); const [resendMessage,setResendMessage]=useState("");
+  const passwordChecks=[{label:"At least 8 characters",ok:password.length>=8},{label:"At least one letter",ok:/[A-Za-z]/.test(password)},{label:"At least one number",ok:/\\d/.test(password)}];
+  const passwordValid=passwordChecks.every(check=>check.ok);
 
   async function submit(e:React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setBusy(true); setError("");
+    e.preventDefault(); setError(""); if(!passwordValid){setError("Use at least 8 characters, including one letter and one number.");return;} setBusy(true);
     try {
       const supabase=createClient();
       const {data,error}=await supabase.auth.signUp({
@@ -35,6 +37,7 @@ export default function SignupPage() {
         <label className="block text-xs font-bold">Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" className="mt-1.5 h-11 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
         <label className="block text-xs font-bold">Phone number<input required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" placeholder="080 1234 5678" className="mt-1.5 h-11 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
         <label className="block text-xs font-bold">Password<span className="relative mt-1.5 block"><input required minLength={8} type={show?"text":"password"} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" placeholder="At least 8 characters" className="h-11 w-full rounded-xl border border-[#eae4de] px-4 pr-12 text-sm font-normal outline-none focus:border-[#ff6b00]"/><button type="button" onClick={()=>setShow(!show)} aria-label={show?"Hide password":"Show password"} className="absolute right-3 top-3 text-[#8d837b]">{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>
+        <ul aria-label="Password requirements" className="space-y-1 text-[11px] text-[#817971]">{passwordChecks.map(check=><li key={check.label} className={check.ok?"text-[#34783c]":"text-[#817971]"}>{check.ok?"✓":"○"} {check.label}</li>)}</ul>
         {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
         <button disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ff6b00] text-sm font-bold text-white transition hover:bg-[#e85f00] disabled:opacity-60">{busy?"Creating account...":"Create account"} <ArrowRight size={16}/></button>
       </form>
