@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 export default function SignupPage() {
   const router=useRouter();
   const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [phone,setPhone]=useState(""); const [password,setPassword]=useState(""); const [show,setShow]=useState(false); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [sent,setSent]=useState(false); const [resending,setResending]=useState(false); const [resendMessage,setResendMessage]=useState("");
-  const passwordChecks=[{label:"At least 8 characters",ok:password.length>=8},{label:"At least one letter",ok:/[A-Za-z]/.test(password)},{label:"At least one number",ok:/\\d/.test(password)}];
+  const passwordChecks=[{label:"At least 8 characters",ok:password.length>=8},{label:"At least one letter",ok:/[A-Za-z]/.test(password)},{label:"At least one number",ok:/\d/.test(password)}];
   const passwordValid=passwordChecks.every(check=>check.ok);
 
   async function submit(e:React.FormEvent<HTMLFormElement>) {
