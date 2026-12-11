@@ -14,6 +14,7 @@ export type CampusVendor = {
  status:string;
  opening_hours:string|null;
  verification_status:string;
+ featured:boolean;
 };
 
 export type CampusMenuVariant = {
@@ -57,7 +58,7 @@ export function useCampusCatalog(){
 
   async function load(){
    try{
-    const [vr,mr]=await Promise.all([
+    const [vr,mr,fr]=await Promise.all([
      supabase.from("vendors")
       .select("id,business_name,description,address,logo_url,cover_url,is_accepting_orders,status,opening_hours,verification_status")
       .eq("verification_status","accepted")
@@ -67,17 +68,24 @@ export function useCampusCatalog(){
      supabase.from("menu_items")
       .select("id,vendor_id,name,price,category,available,quantity,meal_time,image_url,item_variants(id,name,price,available,quantity)")
       .eq("available",true)
-      .order("id")
+      .order("id"),
+     supabase.from("featured_items")
+      .select("vendor_id,priority,expires_at")
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+      .order("priority",{ascending:false})
     ]);
 
     if(vr.error)throw vr.error;
     if(mr.error)throw mr.error;
+    if(fr.error)throw fr.error;
     if(!active)return;
 
+    const featuredVendorIds=new Set((fr.data??[]).map(item=>String(item.vendor_id)));
     const eligibleVendors=(vr.data??[]).map(v=>({
      ...v,
      slug:slugify(v.business_name||v.id),
-     name:v.business_name||"Campus vendor"
+     name:v.business_name||"Campus vendor",
+     featured:featuredVendorIds.has(String(v.id))
     })) as CampusVendor[];
     const eligibleVendorIds=new Set(eligibleVendors.map(v=>String(v.id)));
 
