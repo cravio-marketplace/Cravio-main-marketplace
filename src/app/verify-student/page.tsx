@@ -15,7 +15,7 @@ type Verification = {
   full_name: string;
   campus: string;
   matriculation_number: string;
-  document_path: string;
+  document_path: string | null;
   status: "pending" | "approved" | "rejected";
   rejection_reason: string | null;
   submitted_at: string;
@@ -137,7 +137,7 @@ export default function VerifyStudentPage() {
           <label className="mt-5 block text-xs font-bold">Full name<input required minLength={2} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" className="mt-2 h-12 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
           <label className="mt-4 block text-xs font-bold">MIU matriculation number<input required minLength={3} maxLength={40} value={matric} onChange={e=>setMatric(e.target.value)} placeholder="Enter your matriculation number" className="mt-2 h-12 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
           <label className="mt-4 block text-xs font-bold">Student ID card <span className="font-normal text-[#938980]">(JPG, PNG, WebP or PDF, max 5 MB)</span><span className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#e4d8cf] bg-[#fffdfb] p-4"><FileUp size={20} className="text-[#ff6b00]"/><span className="min-w-0 flex-1 text-xs font-medium text-[#817971]">{file ? file.name : "Choose a clear image or PDF of your MIU student ID"}</span><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)} className="sr-only"/></span></label>
-          <p className="mt-4 text-[11px] leading-5 text-[#8d837b]">Your ID is stored in a private bucket. Only you and authorised Cravio Super Admins can access it for verification. It is not publicly accessible. Upload only the student ID document needed for this check.</p>
+          <p className="mt-4 text-[11px] leading-5 text-[#8d837b]">Your ID is stored in a private bucket and can only be accessed by you and authorised Cravio Super Admins. The uploaded file is deleted after an admin makes a decision; Cravio retains your matriculation number and verification outcome. Upload only the student ID document needed for this check.</p>
           <label className="mt-4 flex items-start gap-2 text-xs leading-5 text-[#6f665e]"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1 h-4 w-4 accent-[#ff6b00]"/>I consent to Cravio securely storing and reviewing this student ID document to verify my MIU student status.</label>
           {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
           {message && <p role="status" className="mt-4 rounded-lg bg-[#eff9ed] p-3 text-xs text-[#397b40]">{message}</p>}
