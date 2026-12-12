@@ -26,6 +26,7 @@ export default function StudentVerificationsAdmin() {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [documentUrl, setDocumentUrl] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -58,7 +59,7 @@ export default function StudentVerificationsAdmin() {
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || !payload.signed_url) { setError(payload.error || "Unable to open student ID document."); return; }
-    window.open(payload.signed_url, "_blank", "noopener,noreferrer");
+    setDocumentUrl(payload.signed_url);
   }
 
   async function review(row: Row, decision: "approved" | "rejected") {
@@ -116,5 +117,6 @@ export default function StudentVerificationsAdmin() {
       {row.rejection_reason&&<p className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">Rejection reason: {row.rejection_reason}</p>}
     </article>)}</div>
     <div className="mt-4 flex items-center justify-between text-xs text-[#8a837c]"><span>{total===0?"0 submissions":`Showing ${(page-1)*25+1}–${Math.min(page*25,total)} of ${total}`}</span><div className="flex gap-2"><button disabled={page<=1||loading} onClick={()=>setPage(p=>p-1)} className="rounded-lg border bg-white p-2 disabled:opacity-40" aria-label="Previous page"><ChevronLeft size={16}/></button><button disabled={page*25>=total||loading} onClick={()=>setPage(p=>p+1)} className="rounded-lg border bg-white p-2 disabled:opacity-40" aria-label="Next page"><ChevronRight size={16}/></button></div></div>
+    {documentUrl&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6"><section className="flex h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"><div className="flex items-center justify-between border-b p-4"><h2 className="text-sm font-bold">Private student ID document</h2><button onClick={()=>setDocumentUrl(null)} className="rounded-lg border px-3 py-2 text-xs font-bold">Close</button></div><iframe src={documentUrl} title="Student ID document preview" className="min-h-0 flex-1 bg-[#f5f3f1]"/></section></div>}
   </main>;
 }
