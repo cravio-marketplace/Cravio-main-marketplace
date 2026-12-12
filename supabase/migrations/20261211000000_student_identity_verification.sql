@@ -59,6 +59,7 @@ CREATE POLICY student_verifications_owner_submit
         AND status = 'pending'
         AND reviewed_by IS NULL
         AND reviewed_at IS NULL
+        AND document_path IS NOT NULL
     );
 
 DROP POLICY IF EXISTS student_verifications_owner_resubmit ON public.student_verifications;
@@ -70,6 +71,7 @@ CREATE POLICY student_verifications_owner_resubmit
         AND status = 'pending'
         AND reviewed_by IS NULL
         AND reviewed_at IS NULL
+        AND document_path IS NOT NULL
     );
 
 DROP POLICY IF EXISTS student_verifications_super_admin_read ON public.student_verifications;
