@@ -15,6 +15,7 @@ type Verification = {
   full_name: string;
   campus: string;
   staff_id_number: string;
+  department?: string | null;
   document_path: string | null;
   status: "pending" | "approved" | "rejected";
   rejection_reason: string | null;
@@ -70,7 +71,7 @@ export default function VerifyStaffPage() {
     if (!userId || saving) return;
     setError(""); setMessage("");
     if (name.trim().length < 2) { setError("Enter your full name."); return; }
-    if (staffId.trim().length < 3) { setError("Enter a valid MIU staff ID number number."); return; }
+    if (staffId.trim().length < 3) { setError("Enter a valid MIU staff ID number."); return; }
     if (!file) { setError("Upload your staff ID card."); return; }
     if (!consent) { setError("Please confirm that you consent to Cravio reviewing your staff ID for verification."); return; }
     if (!ALLOWED_TYPES.includes(file.type)) { setError("Upload a JPG, PNG, WebP or PDF file."); return; }
@@ -89,7 +90,7 @@ export default function VerifyStaffPage() {
       });
       if (uploadError) throw uploadError;
 
-      const { error: metadataError } = await supabase.auth.updateUser({ data: { full_name: name.trim() } });
+      const { error: metadataError } = await supabase.auth.updateUser({ data: { full_name: name.trim(), account_type: "staff" } });
       if (metadataError) throw metadataError;
 
       const payload = {
@@ -120,7 +121,7 @@ export default function VerifyStaffPage() {
       if (uploadedPath) await supabase.storage.from(BUCKET).remove([uploadedPath]);
       const raw = e instanceof Error ? e.message : "Unable to submit your verification.";
       setError(/staff_verifications_staff_id_unique|duplicate key/i.test(raw)
-        ? "This staff ID number number is already linked to another account. Contact Cravio support if you believe this is an error."
+        ? "This staff ID number is already linked to another account. Contact Cravio support if you believe this is an error."
         : raw);
     } finally { setSaving(false); }
   }
@@ -132,7 +133,7 @@ export default function VerifyStaffPage() {
     <div className="mx-auto max-w-2xl">
       <Link href="/profile" className="inline-flex items-center gap-2 text-xs font-bold text-[#8b8179]"><ArrowLeft size={14}/> Back to profile</Link>
       <div className="mt-8 flex items-center gap-3"><span className="grid size-12 place-items-center rounded-2xl bg-[#fff0e5] text-[#ff6b00]"><ShieldCheck size={23}/></span><div><p className="text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">MIU STAFF CHECK</p><h1 className="font-[family-name:var(--font-space-grotesk)] text-3xl font-bold tracking-[-1.5px]">Staff verification</h1></div></div>
-      <p className="mt-3 text-sm leading-6 text-[#817971]">You can use Cravio while your account is unverified. To place orders, submit your MIU staff ID number number and staff ID for review.</p>
+      <p className="mt-3 text-sm leading-6 text-[#817971]">You can use Cravio while your account is unverified. To place orders, submit your MIU staff ID number and staff ID for review.</p>
       {loading ? <div className="mt-7 h-40 animate-pulse rounded-2xl bg-[#f3eee9]"/> : <>
         {approved && <section className="mt-7 rounded-2xl border border-[#cde8c8] bg-[#f1faef] p-5"><div className="flex items-center gap-2 font-bold text-[#397b40]"><CheckCircle2 size={19}/> Staff verified</div><p className="mt-2 text-sm text-[#56745a]">Your MIU staff status has been approved. You can now place orders.</p><Link href={safeRedirect} className="mt-4 inline-flex rounded-xl bg-[#ff6b00] px-4 py-3 text-xs font-bold text-white">Continue</Link></section>}
         {pending && <section className="mt-7 rounded-2xl border border-[#f0d9b9] bg-[#fff9ef] p-5"><div className="flex items-center gap-2 font-bold text-[#9a641e]"><Clock3 size={18}/> Verification pending</div><p className="mt-2 text-sm text-[#806b50]">Your details were submitted on {new Date(record.submitted_at).toLocaleDateString()}. You can browse Cravio, but checkout stays unavailable until approval.</p><p className="mt-2 text-xs text-[#806b50]">Staff ID number: {record.staff_id_number}</p>{message&&<p role="status" className="mt-3 text-xs font-semibold text-[#397b40]">{message}</p>}</section>}
@@ -140,10 +141,10 @@ export default function VerifyStaffPage() {
           <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold">{record?.status === "rejected" ? "Resubmit your details" : "Complete your staff profile"}</h2>
           {record?.status === "rejected" && <p className="mt-3 rounded-xl bg-red-50 p-3 text-xs leading-5 text-red-700">Your previous submission was rejected: {record.rejection_reason || "Please check your details and resubmit."}</p>}
           <label className="mt-5 block text-xs font-bold">Full name<input required minLength={2} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" className="mt-2 h-12 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
-          <label className="mt-4 block text-xs font-bold">MIU staff ID number number<input required minLength={3} maxLength={40} value={staffId} onChange={e=>setStaffId(e.target.value)} placeholder="Enter your staff ID number number" className="mt-2 h-12 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
+          <label className="mt-4 block text-xs font-bold">MIU staff ID number<input required minLength={3} maxLength={40} value={staffId} onChange={e=>setStaffId(e.target.value)} placeholder="Enter your staff ID number" className="mt-2 h-12 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
           <label className="mt-4 block text-xs font-bold">Department (optional)<input maxLength={100} value={department} onChange={e=>setDepartment(e.target.value)} placeholder="e.g. Student Affairs" className="mt-2 h-12 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
           <label className="mt-4 block text-xs font-bold">Staff ID card <span className="font-normal text-[#938980]">(JPG, PNG, WebP or PDF, max 5 MB)</span><span className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#e4d8cf] bg-[#fffdfb] p-4"><FileUp size={20} className="text-[#ff6b00]"/><span className="min-w-0 flex-1 text-xs font-medium text-[#817971]">{file ? file.name : "Choose a clear image or PDF of your MIU staff ID"}</span><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)} className="sr-only"/></span></label>
-          <p className="mt-4 text-[11px] leading-5 text-[#8d837b]">Your ID is stored in a private bucket and can only be accessed by you and authorised Cravio Super Admins. The uploaded file is deleted after an admin makes a decision; Cravio retains your staff ID number number and verification outcome. Upload only the staff ID document needed for this check.</p>
+          <p className="mt-4 text-[11px] leading-5 text-[#8d837b]">Your ID is stored in a private bucket and can only be accessed by you and authorised Cravio Super Admins. The uploaded file is deleted after an admin makes a decision; Cravio retains your staff ID number and verification outcome. Upload only the staff ID document needed for this check.</p>
           <label className="mt-4 flex items-start gap-2 text-xs leading-5 text-[#6f665e]"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1 h-4 w-4 accent-[#ff6b00]"/>I consent to Cravio securely storing and reviewing this staff ID document to verify my MIU staff status.</label>
           {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
           {message && <p role="status" className="mt-4 rounded-lg bg-[#eff9ed] p-3 text-xs text-[#397b40]">{message}</p>}
