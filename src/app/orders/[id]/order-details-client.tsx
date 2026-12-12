@@ -25,6 +25,7 @@ export default function OrderDetailsClient() {
  const reviewChecked=useRef(false);
  useEffect(()=>{
   reviewChecked.current=false;
+  setReview(null);setReviewError("");setReviewComment("");
   let active=true;
   const supabase=createClient();
   async function load(){
