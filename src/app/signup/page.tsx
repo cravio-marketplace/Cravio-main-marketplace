@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
   const router=useRouter();
-  const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [phone,setPhone]=useState(""); const [password,setPassword]=useState(""); const [show,setShow]=useState(false); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [sent,setSent]=useState(false); const [resending,setResending]=useState(false); const [resendMessage,setResendMessage]=useState("");
+  const [name,setName]=useState(""); const [accountType,setAccountType]=useState<"student"|"staff">("student"); const [email,setEmail]=useState(""); const [phone,setPhone]=useState(""); const [password,setPassword]=useState(""); const [show,setShow]=useState(false); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [sent,setSent]=useState(false); const [resending,setResending]=useState(false); const [resendMessage,setResendMessage]=useState("");
   const passwordChecks=[{label:"At least 8 characters",ok:password.length>=8},{label:"At least one letter",ok:/[A-Za-z]/.test(password)},{label:"At least one number",ok:/\d/.test(password)}];
   const passwordValid=passwordChecks.every(check=>check.ok);
 
@@ -18,10 +18,10 @@ export default function SignupPage() {
       const supabase=createClient();
       const {data,error}=await supabase.auth.signUp({
         email:email.trim(),password,
-        options:{emailRedirectTo:`${window.location.origin}/auth/callback?next=/verify-student`,data:{full_name:name.trim(),phone:phone.trim()}}
+        options:{emailRedirectTo:`${window.location.origin}/auth/callback?next=${accountType==="staff"?"/verify-staff":"/verify-student"}`,data:{full_name:name.trim(),phone:phone.trim(),account_type:accountType}}
       });
       if(error) throw error;
-      if(data.session){router.replace("/verify-student");router.refresh();}
+      if(data.session){router.replace(accountType==="staff"?"/verify-staff":"/verify-student");router.refresh();}
       else setSent(true);
     } catch(err){setError(err instanceof Error?err.message:"Unable to create your account.");}
     finally{setBusy(false);}
@@ -34,6 +34,7 @@ export default function SignupPage() {
     <section className="flex items-center px-6 py-10 sm:px-12"><div className="mx-auto w-full max-w-sm"><Link href="/" className="md:hidden"><img src="/brand/logo-primary.png" alt="Cravio" className="h-9 w-auto" /></Link><p className="mt-7 text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">JOIN THE CAMPUS TABLE</p><h2 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-3xl font-bold tracking-[-1.5px]">Create your account</h2><p className="mt-2 text-sm text-[#8d837b]">A better way to find and order your campus favourites.</p>
       <form onSubmit={submit} className="mt-6 space-y-3.5">
         <label className="block text-xs font-bold">Full name<input required minLength={2} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" placeholder="Your full name" className="mt-1.5 h-11 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
+        <label className="block text-xs font-bold">I am a <select value={accountType} onChange={e=>setAccountType(e.target.value as "student"|"staff")} className="mt-1.5 h-11 w-full rounded-xl border border-[#eae4de] bg-white px-4 text-sm font-normal"><option value="student">Student</option><option value="staff">Staff member</option></select></label>
         <label className="block text-xs font-bold">Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" className="mt-1.5 h-11 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
         <label className="block text-xs font-bold">Phone number<input required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" placeholder="080 1234 5678" className="mt-1.5 h-11 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
         <label className="block text-xs font-bold">Password<span className="relative mt-1.5 block"><input required minLength={8} type={show?"text":"password"} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" placeholder="At least 8 characters" className="h-11 w-full rounded-xl border border-[#eae4de] px-4 pr-12 text-sm font-normal outline-none focus:border-[#ff6b00]"/><button type="button" onClick={()=>setShow(!show)} aria-label={show?"Hide password":"Show password"} className="absolute right-3 top-3 text-[#8d837b]">{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>

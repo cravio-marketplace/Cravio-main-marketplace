@@ -12,21 +12,28 @@ const money=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency
 export default function CheckoutPage(){
  const router=useRouter();
  const {items,vendorName,itemCount,subtotal,clearCart}=useCart();
- const [fullName,setFullName]=useState(""); const [phone,setPhone]=useState(""); const [pickupPoint,setPickupPoint]=useState(""); const [extraInfo,setExtraInfo]=useState(""); const [payment,setPayment]=useState("cash"); const [errors,setErrors]=useState<string[]>([]); const [submitting,setSubmitting]=useState(false); const [submitError,setSubmitError]=useState(""); const [requestId,setRequestId]=useState<string|null>(null); const [serviceFee,setServiceFee]=useState<number|null>(null); const [firstOrder,setFirstOrder]=useState(false); const [feeLoading,setFeeLoading]=useState(true); const [verificationStatus,setVerificationStatus]=useState<string|null>(null); const [verificationLoading,setVerificationLoading]=useState(true); const [verificationError,setVerificationError]=useState("");
+ const [fullName,setFullName]=useState(""); const [phone,setPhone]=useState(""); const [pickupPoint,setPickupPoint]=useState(""); const [extraInfo,setExtraInfo]=useState(""); const [payment,setPayment]=useState("cash"); const [errors,setErrors]=useState<string[]>([]); const [submitting,setSubmitting]=useState(false); const [submitError,setSubmitError]=useState(""); const [requestId,setRequestId]=useState<string|null>(null); const [serviceFee,setServiceFee]=useState<number|null>(null); const [firstOrder,setFirstOrder]=useState(false); const [feeLoading,setFeeLoading]=useState(true); const [verificationStatus,setVerificationStatus]=useState<string|null>(null); const [verificationType,setVerificationType]=useState<"student"|"staff">("student"); const [verificationLoading,setVerificationLoading]=useState(true); const [verificationError,setVerificationError]=useState("");
  useEffect(()=>{
   let active=true;
-  async function loadStudentStatus(){
+  async function loadIdentityStatus(){
    try{
     const supabase=createClient();
     const {data:{user},error:authError}=await supabase.auth.getUser();
     if(authError||!user)throw new Error("Sign in to check your student verification.");
-    const {data,error}=await supabase.from("student_verifications").select("status").eq("user_id",user.id).maybeSingle();
-    if(error)throw error;
-    if(active)setVerificationStatus(data?.status||"unverified");
+    const kind=user.user_metadata?.account_type==="staff"?"staff":"student";
+    const [student,staff]=await Promise.all([
+      supabase.from("student_verifications").select("status").eq("user_id",user.id).maybeSingle(),
+      supabase.from("staff_verifications").select("status").eq("user_id",user.id).maybeSingle()
+    ]);
+    if(student.error && !["42P01","PGRST205"].includes(student.error.code))throw student.error;
+    if(staff.error && !["42P01","PGRST205"].includes(staff.error.code))throw staff.error;
+    const chosen=kind==="staff"?staff.data:student.data;
+    const eitherApproved=student.data?.status==="approved"||staff.data?.status==="approved";
+    if(active){setVerificationType(kind);setVerificationStatus(eitherApproved?"approved":chosen?.status||"unverified");}
    }catch(e){if(active){setVerificationStatus(null);setVerificationError(e instanceof Error?e.message:"Unable to check student verification.");}}
    finally{if(active)setVerificationLoading(false);}
   }
-  void loadStudentStatus();
+  void loadIdentityStatus();
   return()=>{active=false;};
  },[]);
  useEffect(()=>{
@@ -57,7 +64,7 @@ export default function CheckoutPage(){
   setErrors(next); return next.length===0;
  };
  async function placeOrder(){
-  if(verificationStatus!=="approved"){setSubmitError("Student verification is required before placing an order.");return;}
+  if(verificationStatus!=="approved"){setSubmitError("Approved student or staff verification is required before placing an order.");return;}
   if(!validate()||submitting)return;
   setSubmitError("");
   const vendorId=items[0]?.vendorId;
@@ -113,7 +120,7 @@ export default function CheckoutPage(){
       <label className="flex cursor-not-allowed items-start gap-3 rounded-xl border border-[#eee9e5] p-4 opacity-60"><input type="radio" name="payment" disabled className="mt-1"/><span className="flex-1"><strong className="block text-sm">Pay online with Flutterwave</strong><span className="mt-1 block text-xs text-[#8e847b]">Card, bank transfer and other supported methods.</span></span><span className="rounded-md bg-[#f1eeeb] px-2 py-1 text-[9px] font-bold text-[#827970]">Coming soon</span></label>
      </div>
     </div>
-    {!verificationLoading&&verificationStatus!=="approved"&&<div className="rounded-2xl border border-[#f0d9b9] bg-[#fff9ef] p-4"><strong className="text-sm">{verificationStatus==="pending"?"Your student ID is being reviewed":verificationStatus==="rejected"?"Student verification needs an update":"Verify your MIU student status to continue"}</strong><p className="mt-1 text-xs leading-5 text-[#806b50]">{verificationError|| (verificationStatus==="pending"?"You can browse Cravio while you wait. Checkout becomes available after approval.":"Submit your matriculation number and student ID. Your account can still browse while unverified.")}</p><Link href="/verify-student?redirect=/checkout" className="mt-3 inline-flex rounded-lg bg-[#ff6b00] px-4 py-2.5 text-xs font-bold text-white">{verificationStatus==="pending"?"View verification":"Complete verification"}</Link></div>}
+    {!verificationLoading&&verificationStatus!=="approved"&&<div className="rounded-2xl border border-[#f0d9b9] bg-[#fff9ef] p-4"><strong className="text-sm">{verificationStatus==="pending"?verificationType==="staff"?"Your staff ID is being reviewed":"Your student ID is being reviewed":verificationStatus==="rejected"?verificationType==="staff"?"Staff verification needs an update":"Student verification needs an update":verificationType==="staff"?"Verify your MIU staff status to continue":"Verify your MIU student status to continue"}</strong><p className="mt-1 text-xs leading-5 text-[#806b50]">{verificationError|| (verificationStatus==="pending"?"You can browse Cravio while you wait. Checkout becomes available after approval.":verificationType==="staff"?"Submit your staff ID number and staff ID card. You can browse while unverified.":"Submit your matriculation number and student ID card. You can browse while unverified.")}</p><Link href={verificationType==="staff"?"/verify-staff?redirect=/checkout":"/verify-student?redirect=/checkout"} className="mt-3 inline-flex rounded-lg bg-[#ff6b00] px-4 py-2.5 text-xs font-bold text-white">{verificationStatus==="pending"?"View verification":"Complete verification"}</Link></div>}
     {errors.length>0&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">{errors.map(e=><p key={e}>{e}</p>)}</div>}
     {submitError&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs leading-5 text-red-700">{submitError}</div>}
     <button onClick={placeOrder} disabled={submitting||verificationLoading||verificationStatus!=="approved"} className="w-full rounded-xl bg-[#ff6b00] px-5 py-4 text-sm font-extrabold text-white shadow-[0_8px_18px_#ff6b0030] transition hover:bg-[#e85f00] disabled:cursor-wait disabled:opacity-60">{submitting?"Placing your order…":verificationLoading?"Checking student status…":verificationStatus!=="approved"?"Verification required":"Place order"}</button>
