@@ -20,7 +20,7 @@ export default async function ProfilePage(){
  const verificationHref=accountType==="staff"?"/verify-staff":"/verify-student";
  const identityLabel=accountType==="staff"?"STAFF STATUS":"STUDENT STATUS";
  const identityName=accountType==="staff"?"MIU staff":"MIU student";
- const identityDescription=accountType==="staff"?"Submit your staff ID number and MIU staff ID to unlock checkout.":"Submit your matriculation number and MIU student ID to unlock checkout.";
+ const identityDescription=accountType==="staff"?"Submit your staff ID number and MIU staff ID to unlock checkout.":identityDescription;
  const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map((part:string)=>part[0]?.toUpperCase()).join("")||"C";
  return <main className="min-h-screen bg-[#fffdfb] text-[#1f1f1f]"><header className="border-b border-[#eee9e5] bg-white"><div className="mx-auto flex h-[68px] max-w-[1050px] items-center justify-between px-5"><Link href="/" className="font-[family-name:var(--font-space-grotesk)] text-[27px] font-bold tracking-[-1.7px]">cravio<span className="text-[#ff6b00]">.</span></Link><LogoutButton/></div></header>
  <div className="mx-auto max-w-[900px] px-5 py-10 md:py-14"><p className="text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">YOUR ACCOUNT</p><h1 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-4xl font-bold tracking-[-2px]">Hey, {name.split(" ")[0]}<span className="text-[#ff6b00]">.</span></h1><p className="mt-2 text-sm text-[#898078]">Manage your Cravio account and orders.</p>
