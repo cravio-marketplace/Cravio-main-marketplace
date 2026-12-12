@@ -27,11 +27,14 @@ export default function StudentVerificationsAdmin() {
     setLoading(true); setError("");
     try {
       const supabase = createClient();
-      const { data, error: queryError } = await supabase.from("student_verifications")
-        .select("user_id,full_name,campus,matriculation_number,document_path,status,rejection_reason,submitted_at")
-        .eq("status", filter).order("submitted_at", { ascending: true });
-      if (queryError) throw queryError;
-      setRows((data || []) as Row[]);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Your admin session has expired.");
+      const response = await fetch(API + "/api/admin/student-verifications?status=" + filter, {
+        headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store"
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Unable to load student verification submissions.");
+      setRows((payload.data || []) as Row[]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load student verification submissions.");
     } finally { setLoading(false); }
@@ -41,9 +44,15 @@ export default function StudentVerificationsAdmin() {
 
   async function openDocument(row: Row) {
     setError("");
-    const { data, error: signedError } = await createClient().storage.from("student-id-documents").createSignedUrl(row.document_path, 120);
-    if (signedError || !data?.signedUrl) { setError(signedError?.message || "Unable to open student ID document."); return; }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    const supabase = createClient();
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { setError("Your admin session has expired."); return; }
+    const response = await fetch(API + "/api/admin/student-verifications/" + row.user_id + "/document", {
+      headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store"
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.signed_url) { setError(payload.error || "Unable to open student ID document."); return; }
+    window.open(payload.signed_url, "_blank", "noopener,noreferrer");
   }
 
   async function review(row: Row, decision: "approved" | "rejected") {
@@ -55,15 +64,15 @@ export default function StudentVerificationsAdmin() {
     setBusyId(row.user_id); setError(""); setMessage("");
     try {
       const supabase = createClient();
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) throw new Error("Your admin session has expired.");
-      const { error: updateError } = await supabase.from("student_verifications").update({
-        status: decision,
-        rejection_reason: reason,
-        reviewed_by: user.id,
-        reviewed_at: new Date().toISOString()
-      }).eq("user_id", row.user_id).eq("status", "pending");
-      if (updateError) throw updateError;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Your admin session has expired.");
+      const response = await fetch(API + "/api/admin/student-verifications/" + row.user_id, {
+        method: "PATCH",
+        headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+        body: JSON.stringify({ status: decision, rejection_reason: reason })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Unable to update verification status.");
       setMessage(decision === "approved" ? "Student verification approved." : "Student verification rejected.");
       await load();
     } catch (e) {
