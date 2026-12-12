@@ -15,6 +15,8 @@ export type CampusVendor = {
  opening_hours:string|null;
  verification_status:string;
  featured:boolean;
+ ratingAverage:number|null;
+ ratingCount:number;
 };
 
 export type CampusMenuVariant = {
@@ -58,7 +60,7 @@ export function useCampusCatalog(){
 
   async function load(){
    try{
-    const [vr,mr,fr]=await Promise.all([
+    const [vr,mr,fr,rr]=await Promise.all([
      supabase.from("vendors")
       .select("id,business_name,description,address,logo_url,cover_url,is_accepting_orders,status,opening_hours,verification_status")
       .eq("verification_status","accepted")
@@ -72,20 +74,25 @@ export function useCampusCatalog(){
      supabase.from("featured_items")
       .select("vendor_id,priority,expires_at")
       .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
-      .order("priority",{ascending:false})
+      .order("priority",{ascending:false}),
+     supabase.rpc("get_vendor_review_stats")
     ]);
 
     if(vr.error)throw vr.error;
     if(mr.error)throw mr.error;
     if(fr.error)throw fr.error;
+    if(rr.error)throw rr.error;
     if(!active)return;
 
     const featuredVendorIds=new Set((fr.data??[]).map(item=>String(item.vendor_id)));
+    const ratingStats=new Map((rr.data??[]).map((item:any)=>[String(item.vendor_id),{average:Number(item.average_rating),count:Number(item.review_count)}]));
     const eligibleVendors=(vr.data??[]).map(v=>({
      ...v,
      slug:slugify(v.business_name||v.id),
      name:v.business_name||"Campus vendor",
-     featured:featuredVendorIds.has(String(v.id))
+     featured:featuredVendorIds.has(String(v.id)),
+     ratingAverage:ratingStats.get(String(v.id))?.average??null,
+     ratingCount:ratingStats.get(String(v.id))?.count??0
     })) as CampusVendor[];
     const eligibleVendorIds=new Set(eligibleVendors.map(v=>String(v.id)));
 
