@@ -1,0 +1,85 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { CheckCircle2, Clock3, ExternalLink, RefreshCw, XCircle } from "lucide-react";
+
+type Row = {
+  user_id: string;
+  full_name: string;
+  campus: string;
+  matriculation_number: string;
+  document_path: string;
+  status: "pending" | "approved" | "rejected";
+  rejection_reason: string | null;
+  submitted_at: string;
+};
+
+export default function StudentVerificationsAdmin() {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [filter, setFilter] = useState("pending");
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const supabase = createClient();
+      const { data, error: queryError } = await supabase.from("student_verifications")
+        .select("user_id,full_name,campus,matriculation_number,document_path,status,rejection_reason,submitted_at")
+        .eq("status", filter).order("submitted_at", { ascending: true });
+      if (queryError) throw queryError;
+      setRows((data || []) as Row[]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to load student verification submissions.");
+    } finally { setLoading(false); }
+  }, [filter]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function openDocument(row: Row) {
+    setError("");
+    const { data, error: signedError } = await createClient().storage.from("student-id-documents").createSignedUrl(row.document_path, 120);
+    if (signedError || !data?.signedUrl) { setError(signedError?.message || "Unable to open student ID document."); return; }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function review(row: Row, decision: "approved" | "rejected") {
+    let reason: string | null = null;
+    if (decision === "rejected") {
+      reason = window.prompt("Enter a clear reason for rejecting this student verification:")?.trim() || null;
+      if (!reason || reason.length < 3) { setError("A rejection reason of at least 3 characters is required."); return; }
+    }
+    setBusyId(row.user_id); setError(""); setMessage("");
+    try {
+      const supabase = createClient();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error("Your admin session has expired.");
+      const { error: updateError } = await supabase.from("student_verifications").update({
+        status: decision,
+        rejection_reason: reason,
+        reviewed_by: user.id,
+        reviewed_at: new Date().toISOString()
+      }).eq("user_id", row.user_id).eq("status", "pending");
+      if (updateError) throw updateError;
+      setMessage(decision === "approved" ? "Student verification approved." : "Student verification rejected.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to update verification status.");
+    } finally { setBusyId(""); }
+  }
+
+  return <main className="min-h-screen bg-[#faf8f6] p-5 md:p-9">
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">CUSTOMER TRUST</p><h1 className="mt-2 text-3xl font-bold">Student verifications</h1><p className="mt-2 text-sm text-[#8a837c]">Review MIU student details and identity documents.</p></div><button onClick={load} className="flex items-center gap-2 rounded-xl border bg-white px-4 py-2.5 text-sm"><RefreshCw size={15}/> Refresh</button></div>
+    <div className="mt-6 flex gap-2">{["pending","approved","rejected"].map(s=><button key={s} onClick={()=>setFilter(s)} className={filter===s?"rounded-xl bg-[#ff6b00] px-4 py-2 text-xs font-bold text-white":"rounded-xl border bg-white px-4 py-2 text-xs font-bold capitalize text-[#766d65]"}>{s}</button>)}</div>
+    {error&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {message&&<p role="status" className="mt-4 rounded-xl bg-[#eff9ed] p-3 text-sm text-[#397b40]">{message}</p>}
+    <div className="mt-5 space-y-3">{loading?Array.from({length:3},(_,i)=><div key={i} className="h-36 animate-pulse rounded-2xl bg-white"/>):rows.length===0?<div className="rounded-2xl border bg-white p-12 text-center text-sm text-[#8a837c]">No {filter} student verifications.</div>:rows.map(row=><article key={row.user_id} className="rounded-2xl border border-[#eee7e1] bg-white p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold">{row.full_name}</h2><p className="mt-1 text-xs text-[#8a837c]">{row.campus}</p><p className="mt-2 text-sm font-semibold">Matriculation number: {row.matriculation_number}</p><p className="mt-1 break-all text-[11px] text-[#a19891]">Account ID: {row.user_id}</p><p className="mt-1 text-[11px] text-[#a19891]">Submitted {new Date(row.submitted_at).toLocaleString()}</p></div><span className="rounded-full bg-[#fff4e9] px-3 py-1 text-[10px] font-bold capitalize text-[#b45b12]">{row.status}</span></div>
+      <div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>openDocument(row)} className="inline-flex items-center gap-2 rounded-xl border border-[#eae4de] px-3 py-2 text-xs font-bold"><ExternalLink size={14}/> Open private ID document</button>{filter==="pending"&&<><button disabled={busyId===row.user_id} onClick={()=>review(row,"approved")} className="inline-flex items-center gap-2 rounded-xl bg-[#eaf7e7] px-3 py-2 text-xs font-bold text-[#397b40] disabled:opacity-50"><CheckCircle2 size={14}/> Approve</button><button disabled={busyId===row.user_id} onClick={()=>review(row,"rejected")} className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"><XCircle size={14}/> Reject</button></>}</div>
+      {row.rejection_reason&&<p className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">Rejection reason: {row.rejection_reason}</p>}
+    </article>)}</div>
+  </main>;
+}
