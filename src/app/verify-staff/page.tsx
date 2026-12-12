@@ -97,14 +97,14 @@ export default function VerifyStaffPage() {
         status: "pending" as const, rejection_reason: null, reviewed_by: null,
         reviewed_at: null, submitted_at: new Date().toISOString()
       };
+      if (record?.status === "rejected" && record.document_path) {
+        const removed = await supabase.storage.from(BUCKET).remove([record.document_path]);
+        if (removed.error) throw removed.error;
+      }
       const result = record?.status === "rejected"
         ? await supabase.from("staff_verifications").update(payload).eq("user_id", user.id).eq("status", "rejected").select().single()
         : await supabase.from("staff_verifications").insert(payload).select().single();
       if (result.error) throw result.error;
-      if (record?.document_path) {
-        const removed = await supabase.storage.from(BUCKET).remove([record.document_path]);
-        if (removed.error) console.error("Previous rejected staff ID cleanup failed:", removed.error);
-      }
       setRecord(result.data as Verification);
       setFile(null);
       setMessage("Your staff details have been submitted. Checkout remains locked until a Super Admin approves your staff status.");
