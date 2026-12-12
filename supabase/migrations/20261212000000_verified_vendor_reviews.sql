@@ -29,6 +29,7 @@ CREATE POLICY vendor_reviews_customer_read
 
 GRANT SELECT ON public.vendor_reviews TO anon, authenticated;
 GRANT ALL ON public.vendor_reviews TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.vendor_reviews_id_seq TO service_role;
 
 -- Expose only aggregate rating data publicly, never private customer/order details.
 CREATE OR REPLACE FUNCTION public.get_vendor_review_stats()
