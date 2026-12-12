@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock3, MapPin, PackageCheck, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock3, MapPin, PackageCheck, ShieldCheck, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Order={id:number;items:Array<{name:string;quantity:number;price:number}>;total_price:number;subtotal_price?:number;service_fee?:number;payment_method:string;payment_status:string;status:string;pickup_code:string|null;pickup_point:string;pickup_instructions:string|null;created_at:string};
+type Order={id:number;vendor_id:string;items:Array<{name:string;quantity:number;price:number}>;total_price:number;subtotal_price?:number;service_fee?:number;payment_method:string;payment_status:string;status:string;pickup_code:string|null;pickup_point:string;pickup_instructions:string|null;created_at:string};
 const money=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",minimumFractionDigits:0,maximumFractionDigits:2}).format(n/100);
 const label=(s:string)=>s.replace(/_/g," ").replace(/\b\w/g,m=>m.toUpperCase());
 const stages=["pending","accepted","ready","completed"];
@@ -16,6 +16,12 @@ export default function OrderDetailsClient() {
  const [order,setOrder]=useState<Order|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
+ const [review,setReview]=useState<{rating:number;comment:string;created_at:string}|null>(null);
+ const [reviewRating,setReviewRating]=useState(5);
+ const [reviewComment,setReviewComment]=useState("");
+ const [reviewBusy,setReviewBusy]=useState(false);
+ const [reviewError,setReviewError]=useState("");
+ const reviewChecked=useRef(false);
  useEffect(()=>{
   let active=true;
   const supabase=createClient();
@@ -28,7 +34,15 @@ export default function OrderDetailsClient() {
     const response=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(payload.error||"Unable to load this order.");
-    if(active)setOrder(payload.order||null);
+    const loadedOrder=payload.order||null;
+    if(active)setOrder(loadedOrder);
+    if(loadedOrder?.status==="completed"&&!reviewChecked.current){
+     const reviewResponse=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}/review`,{headers:{Authorization:`Bearer ${session.access_token}`},cache:"no-store"});
+     const reviewPayload=await reviewResponse.json().catch(()=>({}));
+     if(!reviewResponse.ok)throw new Error(reviewPayload.error||"Unable to load your review status.");
+     if(active)setReview(reviewPayload.review||null);
+     reviewChecked.current=true;
+    }
    }catch(e){if(active)setError(e instanceof Error?e.message:"Unable to load this order.");}
    finally{if(active)setLoading(false);}
   }
@@ -39,6 +53,26 @@ export default function OrderDetailsClient() {
    .subscribe();
   return()=>{active=false;window.clearInterval(pollTimer);void supabase.removeChannel(channel);};
  },[id]);
+ async function submitReview(e:React.FormEvent<HTMLFormElement>){
+  e.preventDefault();if(!order||reviewBusy||review)return;
+  setReviewBusy(true);setReviewError("");
+  try{
+   const supabase=createClient();
+   const {data:{session},error:sessionError}=await supabase.auth.getSession();
+   if(sessionError||!session)throw new Error("Sign in again to submit your review.");
+   const api=process.env.NEXT_PUBLIC_CRAVIO_API_URL?.replace(/\/$/,"");
+   if(!api)throw new Error("The customer API is not configured.");
+   const response=await fetch(api+"/api/customer/orders/reviews",{
+    method:"POST",
+    headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},
+    body:JSON.stringify({order_id:order.id,rating:reviewRating,comment:reviewComment.trim()})
+   });
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.error||"Unable to submit your review.");
+   setReview(payload.review||{rating:reviewRating,comment:reviewComment.trim(),created_at:new Date().toISOString()});
+  }catch(e){setReviewError(e instanceof Error?e.message:"Unable to submit your review.");}
+  finally{setReviewBusy(false);}
+ }
  const stageIndex=order?stages.indexOf(order.status):-1;
  return <main className="min-h-screen bg-[#fffdfb] text-[#1f1f1f]">
   <header className="border-b border-[#eee9e5] bg-white"><div className="mx-auto flex h-[68px] max-w-[1100px] items-center justify-between px-5 md:px-8"><Link href="/" className="font-[family-name:var(--font-space-grotesk)] text-[27px] font-bold tracking-[-1.7px]">cravio<span className="text-[#ff6b00]">.</span></Link><span className="text-xs font-semibold text-[#8d837b]">Order details</span></div></header>
@@ -49,6 +83,7 @@ export default function OrderDetailsClient() {
   </section>
   <section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5"><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Items ordered</h2><div className="mt-4 space-y-3">{order.items?.map((item,index)=><div key={index} className="flex justify-between gap-3 text-sm"><span className="text-[#726960]">{item.quantity} × {item.name}</span><strong>{money(item.price*item.quantity)}</strong></div>)}</div><div className="my-4 border-t border-[#eee9e5]"/><div className="flex justify-between text-sm"><span className="text-[#817971]">Food subtotal</span><strong>{money(order.subtotal_price??(order.total_price-(order.service_fee||0)))}</strong></div><div className="mt-2 flex justify-between text-sm"><span className="text-[#817971]">Service fee</span><strong>{(order.service_fee||0)===0?"Free":money(order.service_fee||0)}</strong></div><div className="my-3 border-t border-[#eee9e5]"/><div className="flex justify-between text-sm"><span className="text-[#817971]">Total</span><strong className="text-lg">{money(order.total_price)}</strong></div></section>
   <section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5"><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Pickup & payment</h2><div className="mt-4 flex gap-3"><MapPin size={17} className="mt-0.5 text-[#ff6b00]"/><div><p className="text-xs font-bold">Pickup point</p><p className="mt-1 text-sm text-[#756b63]">{order.pickup_point}</p>{order.pickup_instructions&&<p className="mt-1 text-xs text-[#8d837b]">{order.pickup_instructions}</p>}</div></div><div className="mt-4 flex gap-3"><ShieldCheck size={17} className="mt-0.5 text-[#ff6b00]"/><div><p className="text-xs font-bold">{label(order.payment_method)} · {label(order.payment_status)}</p><p className="mt-1 text-xs text-[#8d837b]">Pay the vendor when you collect your order.</p></div></div></section>
+  {order.status==="completed"&&<section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5 sm:p-6"><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Rate your experience</h2><p className="mt-1 text-xs text-[#8d837b]">Only completed Cravio orders can be reviewed.</p>{review?<div className="mt-4 rounded-xl bg-[#f8f5f2] p-4"><div className="flex items-center gap-1 text-[#d58b18]">{Array.from({length:5},(_,i)=><Star key={i} size={17} fill={i<review.rating?"currentColor":"none"}/>)}</div><p className="mt-2 text-sm font-semibold">Thank you for your verified-purchase review.</p>{review.comment&&<p className="mt-2 text-sm leading-6 text-[#756b63]">{review.comment}</p>}</div>:<form onSubmit={submitReview} className="mt-4"><p className="text-xs font-bold">Your rating</p><div className="mt-2 flex gap-2">{[1,2,3,4,5].map(value=><button key={value} type="button" onClick={()=>setReviewRating(value)} aria-label={value+" star"+(value===1?"":"s")} className={value<=reviewRating?"text-[#d58b18]":"text-[#d9d1ca]"}><Star size={28} fill={value<=reviewRating?"currentColor":"none"}/></button>)}</div><label className="mt-4 block text-xs font-bold">Comment <span className="font-normal text-[#938980]">(optional)</span><textarea value={reviewComment} onChange={e=>setReviewComment(e.target.value.slice(0,1000))} rows={3} placeholder="Share a little about your experience..." className="mt-2 w-full rounded-xl border border-[#eae4de] p-3 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label><p className="mt-1 text-right text-[10px] text-[#a19891]">{reviewComment.length}/1000</p>{reviewError&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">{reviewError}</p>}<button disabled={reviewBusy} className="mt-4 rounded-xl bg-[#ff6b00] px-5 py-3 text-xs font-bold text-white disabled:opacity-60">{reviewBusy?"Submitting review…":"Submit review"}</button></form>}</section>}
   </>}
    <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-[#9a9189]"><Clock3 size={14}/> Order status updates automatically while this page is open.</div>
   </div><footer className="border-t border-[#eee9e5] py-7 text-center text-[11px] text-[#a19891]">© 2026 Cravio · Campus food, without the fuss.</footer>
