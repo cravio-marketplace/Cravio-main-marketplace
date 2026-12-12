@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS public.student_verifications (
     full_name text NOT NULL CHECK (char_length(trim(full_name)) >= 2),
     campus text NOT NULL DEFAULT 'Mewar International University',
     matriculation_number text NOT NULL CHECK (char_length(trim(matriculation_number)) BETWEEN 3 AND 40),
-    document_path text NOT NULL,
+    document_path text,
     status text NOT NULL DEFAULT 'pending'
         CHECK (status IN ('pending', 'approved', 'rejected')),
     rejection_reason text,
