@@ -11,7 +11,7 @@ type Row = {
   full_name: string;
   campus: string;
   matriculation_number: string;
-  document_path: string;
+  document_path: string | null;
   status: "pending" | "approved" | "rejected";
   rejection_reason: string | null;
   submitted_at: string;
@@ -46,6 +46,7 @@ export default function StudentVerificationsAdmin() {
 
   async function openDocument(row: Row) {
     setError("");
+    if (!row.document_path) { setError("This student ID document has already been deleted."); return; }
     const supabase = createClient();
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setError("Your admin session has expired."); return; }
@@ -75,10 +76,29 @@ export default function StudentVerificationsAdmin() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Unable to update verification status.");
-      setMessage(decision === "approved" ? "Student verification approved." : "Student verification rejected.");
+      setMessage((decision === "approved" ? "Student verification approved." : "Student verification rejected.") + (payload.document_cleanup_pending ? " The ID file could not be deleted automatically. Use the cleanup action below." : " The uploaded ID file was deleted after review."));
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to update verification status.");
+    } finally { setBusyId(""); }
+  }
+
+  async function deleteRetainedDocument(row: Row) {
+    if (!window.confirm("Permanently delete this retained student ID file?")) return;
+    setBusyId(row.user_id); setError(""); setMessage("");
+    try {
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Your admin session has expired.");
+      const response = await fetch(API + "/api/admin/student-verifications/" + row.user_id + "/document", {
+        method: "DELETE", headers: { Authorization: "Bearer " + session.access_token }
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Unable to delete retained student ID document.");
+      setMessage("Student ID document permanently deleted.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to delete retained student ID document.");
     } finally { setBusyId(""); }
   }
 
@@ -89,7 +109,7 @@ export default function StudentVerificationsAdmin() {
     {message&&<p role="status" className="mt-4 rounded-xl bg-[#eff9ed] p-3 text-sm text-[#397b40]">{message}</p>}
     <div className="mt-5 space-y-3">{loading?Array.from({length:3},(_,i)=><div key={i} className="h-36 animate-pulse rounded-2xl bg-white"/>):rows.length===0?<div className="rounded-2xl border bg-white p-12 text-center text-sm text-[#8a837c]">No {filter} student verifications.</div>:rows.map(row=><article key={row.user_id} className="rounded-2xl border border-[#eee7e1] bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold">{row.full_name}</h2><p className="mt-1 text-xs text-[#8a837c]">{row.campus}</p><p className="mt-2 text-sm font-semibold">Matriculation number: {row.matriculation_number}</p><p className="mt-1 break-all text-[11px] text-[#a19891]">Account ID: {row.user_id}</p><p className="mt-1 text-[11px] text-[#a19891]">Submitted {new Date(row.submitted_at).toLocaleString()}</p></div><span className="rounded-full bg-[#fff4e9] px-3 py-1 text-[10px] font-bold capitalize text-[#b45b12]">{row.status}</span></div>
-      <div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>openDocument(row)} className="inline-flex items-center gap-2 rounded-xl border border-[#eae4de] px-3 py-2 text-xs font-bold"><ExternalLink size={14}/> Open private ID document</button>{filter==="pending"&&<><button disabled={busyId===row.user_id} onClick={()=>review(row,"approved")} className="inline-flex items-center gap-2 rounded-xl bg-[#eaf7e7] px-3 py-2 text-xs font-bold text-[#397b40] disabled:opacity-50"><CheckCircle2 size={14}/> Approve</button><button disabled={busyId===row.user_id} onClick={()=>review(row,"rejected")} className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"><XCircle size={14}/> Reject</button></>}</div>
+      <div className="mt-4 flex flex-wrap gap-2">{row.document_path&&<button onClick={()=>openDocument(row)} className="inline-flex items-center gap-2 rounded-xl border border-[#eae4de] px-3 py-2 text-xs font-bold"><ExternalLink size={14}/> Open private ID document</button>}{row.document_path&&row.status!=="pending"&&<button disabled={busyId===row.user_id} onClick={()=>deleteRetainedDocument(row)} className="rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">Delete retained ID</button>}{filter==="pending"&&<><button disabled={busyId===row.user_id} onClick={()=>review(row,"approved")} className="inline-flex items-center gap-2 rounded-xl bg-[#eaf7e7] px-3 py-2 text-xs font-bold text-[#397b40] disabled:opacity-50"><CheckCircle2 size={14}/> Approve</button><button disabled={busyId===row.user_id} onClick={()=>review(row,"rejected")} className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"><XCircle size={14}/> Reject</button></>}</div>
       {row.rejection_reason&&<p className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">Rejection reason: {row.rejection_reason}</p>}
     </article>)}</div>
   </main>;
