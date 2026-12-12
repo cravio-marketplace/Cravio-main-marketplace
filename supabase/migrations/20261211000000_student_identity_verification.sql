@@ -106,6 +106,10 @@ CREATE POLICY student_id_owner_upload
     WITH CHECK (
         bucket_id = 'student-id-documents'
         AND (storage.foldername(name))[1] = auth.uid()::text
+        AND NOT EXISTS (
+            SELECT 1 FROM public.student_verifications v
+            WHERE v.user_id = auth.uid() AND v.status = 'pending'
+        )
     );
 
 DROP POLICY IF EXISTS student_id_owner_read ON storage.objects;
@@ -114,6 +118,10 @@ CREATE POLICY student_id_owner_read
     USING (
         bucket_id = 'student-id-documents'
         AND (storage.foldername(name))[1] = auth.uid()::text
+        AND NOT EXISTS (
+            SELECT 1 FROM public.student_verifications v
+            WHERE v.user_id = auth.uid() AND v.status = 'pending'
+        )
     );
 
 DROP POLICY IF EXISTS student_id_super_admin_read ON storage.objects;
