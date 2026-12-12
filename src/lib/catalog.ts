@@ -85,7 +85,7 @@ export function useCampusCatalog(){
     if(!active)return;
 
     const featuredVendorIds=new Set((fr.data??[]).map(item=>String(item.vendor_id)));
-    const ratingStats=new Map((rr.data??[]).map((item:any)=>[String(item.vendor_id),{average:Number(item.average_rating),count:Number(item.review_count)}]));
+    const ratingStats=new Map<string,{average:number;count:number}>((rr.data??[]).map((item:any)=>[String(item.vendor_id),{average:Number(item.average_rating),count:Number(item.review_count)}] as [string,{average:number;count:number}]));
     const eligibleVendors=(vr.data??[]).map(v=>({
      ...v,
      slug:slugify(v.business_name||v.id),
