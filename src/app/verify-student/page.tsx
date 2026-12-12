@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, FileUp, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -23,8 +23,7 @@ type Verification = {
 
 export default function VerifyStudentPage() {
   const router = useRouter();
-  const params = useSearchParams();
-  const redirectTo = params.get("redirect") || "/profile";
+  const [redirectTo, setRedirectTo] = useState("/profile");
   const [userId, setUserId] = useState("");
   const [name, setName] = useState("");
   const [matric, setMatric] = useState("");
@@ -34,10 +33,12 @@ export default function VerifyStudentPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [consent, setConsent] = useState(false);
 
   useEffect(() => {
     let active = true;
     async function load() {
+      setRedirectTo(new URLSearchParams(window.location.search).get("redirect") || "/profile");
       try {
         const supabase = createClient();
         const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -69,6 +70,7 @@ export default function VerifyStudentPage() {
     if (name.trim().length < 2) { setError("Enter your full name."); return; }
     if (matric.trim().length < 3) { setError("Enter a valid MIU matriculation number."); return; }
     if (!file) { setError("Upload your student ID card."); return; }
+    if (!consent) { setError("Please confirm that you consent to Cravio reviewing your student ID for verification."); return; }
     if (!ALLOWED_TYPES.includes(file.type)) { setError("Upload a JPG, PNG, WebP or PDF file."); return; }
     if (file.size > MAX_BYTES) { setError("Your student ID file must be 5 MB or smaller."); return; }
 
@@ -135,7 +137,8 @@ export default function VerifyStudentPage() {
           <label className="mt-5 block text-xs font-bold">Full name<input required minLength={2} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" className="mt-2 h-12 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
           <label className="mt-4 block text-xs font-bold">MIU matriculation number<input required minLength={3} maxLength={40} value={matric} onChange={e=>setMatric(e.target.value)} placeholder="Enter your matriculation number" className="mt-2 h-12 w-full rounded-xl border border-[#eae4de] px-4 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label>
           <label className="mt-4 block text-xs font-bold">Student ID card <span className="font-normal text-[#938980]">(JPG, PNG, WebP or PDF, max 5 MB)</span><span className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#e4d8cf] bg-[#fffdfb] p-4"><FileUp size={20} className="text-[#ff6b00]"/><span className="min-w-0 flex-1 text-xs font-medium text-[#817971]">{file ? file.name : "Choose a clear image or PDF of your MIU student ID"}</span><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)} className="sr-only"/></span></label>
-          <p className="mt-4 text-[11px] leading-5 text-[#8d837b]">Your ID is stored in a private bucket. Only you and authorised Cravio Super Admins can access it for verification. It is not publicly accessible.</p>
+          <p className="mt-4 text-[11px] leading-5 text-[#8d837b]">Your ID is stored in a private bucket. Only you and authorised Cravio Super Admins can access it for verification. It is not publicly accessible. Upload only the student ID document needed for this check.</p>
+          <label className="mt-4 flex items-start gap-2 text-xs leading-5 text-[#6f665e]"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1 h-4 w-4 accent-[#ff6b00]"/>I consent to Cravio securely storing and reviewing this student ID document to verify my MIU student status.</label>
           {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
           {message && <p role="status" className="mt-4 rounded-lg bg-[#eff9ed] p-3 text-xs text-[#397b40]">{message}</p>}
           <button disabled={saving} className="mt-5 w-full rounded-xl bg-[#ff6b00] px-5 py-3.5 text-sm font-bold text-white disabled:opacity-60">{saving ? "Submitting for review…" : record?.status === "rejected" ? "Resubmit for verification" : "Submit for verification"}</button>
