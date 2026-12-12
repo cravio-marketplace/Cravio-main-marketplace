@@ -102,13 +102,14 @@ export default function VerifyStudentPage() {
         reviewed_at: null,
         submitted_at: new Date().toISOString()
       };
+      if (record?.status === "rejected" && record.document_path) {
+        const { error: oldFileError } = await supabase.storage.from(BUCKET).remove([record.document_path]);
+        if (oldFileError) throw oldFileError;
+      }
       const result = record?.status === "rejected"
         ? await supabase.from("student_verifications").update(payload).eq("user_id", user.id).eq("status", "rejected").select().single()
         : await supabase.from("student_verifications").insert(payload).select().single();
       if (result.error) throw result.error;
-      if (record?.document_path) {
-        await supabase.storage.from(BUCKET).remove([record.document_path]);
-      }
       setRecord(result.data as Verification);
       setFile(null);
       setMessage("Your student details have been submitted. Your account remains unverified until an administrator approves them.");
