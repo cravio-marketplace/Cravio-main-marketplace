@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CheckCircle2, ExternalLink, RefreshCw, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, XCircle } from "lucide-react";
 
 const API = (process.env.NEXT_PUBLIC_CRAVIO_API_URL || "https://cravio-marketplace-jwlq.onrender.com").replace(/\/$/, "");
 
@@ -20,6 +20,8 @@ type Row = {
 export default function StudentVerificationsAdmin() {
   const [rows, setRows] = useState<Row[]>([]);
   const [filter, setFilter] = useState("pending");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
@@ -31,16 +33,17 @@ export default function StudentVerificationsAdmin() {
       const supabase = createClient();
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Your admin session has expired.");
-      const response = await fetch(API + "/api/admin/student-verifications?status=" + filter, {
+      const response = await fetch(API + "/api/admin/student-verifications?status=" + filter + "&page=" + page + "&limit=25", {
         headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store"
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Unable to load student verification submissions.");
       setRows((payload.data || []) as Row[]);
+      setTotal(Number(payload.total) || 0);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load student verification submissions.");
     } finally { setLoading(false); }
-  }, [filter]);
+  }, [filter, page]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -104,7 +107,7 @@ export default function StudentVerificationsAdmin() {
 
   return <main className="min-h-screen bg-[#faf8f6] p-5 md:p-9">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">CUSTOMER TRUST</p><h1 className="mt-2 text-3xl font-bold">Student verifications</h1><p className="mt-2 text-sm text-[#8a837c]">Review MIU student details and identity documents.</p></div><button onClick={load} className="flex items-center gap-2 rounded-xl border bg-white px-4 py-2.5 text-sm"><RefreshCw size={15}/> Refresh</button></div>
-    <div className="mt-6 flex gap-2">{["pending","approved","rejected"].map(s=><button key={s} onClick={()=>setFilter(s)} className={filter===s?"rounded-xl bg-[#ff6b00] px-4 py-2 text-xs font-bold text-white":"rounded-xl border bg-white px-4 py-2 text-xs font-bold capitalize text-[#766d65]"}>{s}</button>)}</div>
+    <div className="mt-6 flex gap-2">{["pending","approved","rejected"].map(s=><button key={s} onClick={()=>{setFilter(s);setPage(1)}} className={filter===s?"rounded-xl bg-[#ff6b00] px-4 py-2 text-xs font-bold text-white":"rounded-xl border bg-white px-4 py-2 text-xs font-bold capitalize text-[#766d65]"}>{s}</button>)}</div>
     {error&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {message&&<p role="status" className="mt-4 rounded-xl bg-[#eff9ed] p-3 text-sm text-[#397b40]">{message}</p>}
     <div className="mt-5 space-y-3">{loading?Array.from({length:3},(_,i)=><div key={i} className="h-36 animate-pulse rounded-2xl bg-white"/>):rows.length===0?<div className="rounded-2xl border bg-white p-12 text-center text-sm text-[#8a837c]">No {filter} student verifications.</div>:rows.map(row=><article key={row.user_id} className="rounded-2xl border border-[#eee7e1] bg-white p-5">
@@ -112,5 +115,6 @@ export default function StudentVerificationsAdmin() {
       <div className="mt-4 flex flex-wrap gap-2">{row.document_path&&<button onClick={()=>openDocument(row)} className="inline-flex items-center gap-2 rounded-xl border border-[#eae4de] px-3 py-2 text-xs font-bold"><ExternalLink size={14}/> Open private ID document</button>}{row.document_path&&row.status!=="pending"&&<button disabled={busyId===row.user_id} onClick={()=>deleteRetainedDocument(row)} className="rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">Delete retained ID</button>}{filter==="pending"&&<><button disabled={busyId===row.user_id} onClick={()=>review(row,"approved")} className="inline-flex items-center gap-2 rounded-xl bg-[#eaf7e7] px-3 py-2 text-xs font-bold text-[#397b40] disabled:opacity-50"><CheckCircle2 size={14}/> Approve</button><button disabled={busyId===row.user_id} onClick={()=>review(row,"rejected")} className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"><XCircle size={14}/> Reject</button></>}</div>
       {row.rejection_reason&&<p className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">Rejection reason: {row.rejection_reason}</p>}
     </article>)}</div>
+    <div className="mt-4 flex items-center justify-between text-xs text-[#8a837c]"><span>{total===0?"0 submissions":`Showing ${(page-1)*25+1}–${Math.min(page*25,total)} of ${total}`}</span><div className="flex gap-2"><button disabled={page<=1||loading} onClick={()=>setPage(p=>p-1)} className="rounded-lg border bg-white p-2 disabled:opacity-40" aria-label="Previous page"><ChevronLeft size={16}/></button><button disabled={page*25>=total||loading} onClick={()=>setPage(p=>p+1)} className="rounded-lg border bg-white p-2 disabled:opacity-40" aria-label="Next page"><ChevronRight size={16}/></button></div></div>
   </main>;
 }
