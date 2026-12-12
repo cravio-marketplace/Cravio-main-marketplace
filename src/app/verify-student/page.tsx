@@ -124,13 +124,14 @@ export default function VerifyStudentPage() {
 
   const approved = record?.status === "approved";
   const pending = record?.status === "pending";
+  const safeRedirect = redirectTo.startsWith("/") && !redirectTo.startsWith("//") ? redirectTo : "/profile";
   return <main className="min-h-screen bg-[#fffdfb] px-5 py-10 text-[#1f1f1f]">
     <div className="mx-auto max-w-2xl">
       <Link href="/profile" className="inline-flex items-center gap-2 text-xs font-bold text-[#8b8179]"><ArrowLeft size={14}/> Back to profile</Link>
       <div className="mt-8 flex items-center gap-3"><span className="grid size-12 place-items-center rounded-2xl bg-[#fff0e5] text-[#ff6b00]"><ShieldCheck size={23}/></span><div><p className="text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">MIU STUDENT CHECK</p><h1 className="font-[family-name:var(--font-space-grotesk)] text-3xl font-bold tracking-[-1.5px]">Student verification</h1></div></div>
       <p className="mt-3 text-sm leading-6 text-[#817971]">You can use Cravio while your account is unverified. To place orders, submit your MIU matriculation number and student ID for review.</p>
       {loading ? <div className="mt-7 h-40 animate-pulse rounded-2xl bg-[#f3eee9]"/> : <>
-        {approved && <section className="mt-7 rounded-2xl border border-[#cde8c8] bg-[#f1faef] p-5"><div className="flex items-center gap-2 font-bold text-[#397b40]"><CheckCircle2 size={19}/> Student verified</div><p className="mt-2 text-sm text-[#56745a]">Your MIU student status has been approved. You can now place orders.</p><Link href={redirectTo.startsWith("/") ? redirectTo : "/profile"} className="mt-4 inline-flex rounded-xl bg-[#ff6b00] px-4 py-3 text-xs font-bold text-white">Continue</Link></section>}
+        {approved && <section className="mt-7 rounded-2xl border border-[#cde8c8] bg-[#f1faef] p-5"><div className="flex items-center gap-2 font-bold text-[#397b40]"><CheckCircle2 size={19}/> Student verified</div><p className="mt-2 text-sm text-[#56745a]">Your MIU student status has been approved. You can now place orders.</p><Link href={safeRedirect} className="mt-4 inline-flex rounded-xl bg-[#ff6b00] px-4 py-3 text-xs font-bold text-white">Continue</Link></section>}
         {pending && <section className="mt-7 rounded-2xl border border-[#f0d9b9] bg-[#fff9ef] p-5"><div className="flex items-center gap-2 font-bold text-[#9a641e]"><Clock3 size={18}/> Verification pending</div><p className="mt-2 text-sm text-[#806b50]">Your details were submitted on {new Date(record.submitted_at).toLocaleDateString()}. You can browse Cravio, but checkout stays unavailable until approval.</p><p className="mt-2 text-xs text-[#806b50]">Matriculation number: {record.matriculation_number}</p>{message&&<p role="status" className="mt-3 text-xs font-semibold text-[#397b40]">{message}</p>}</section>}
         {!approved && !pending && <form onSubmit={submit} className="mt-7 rounded-2xl border border-[#eee9e5] bg-white p-5 sm:p-7">
           <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold">{record?.status === "rejected" ? "Resubmit your details" : "Complete your student profile"}</h2>
