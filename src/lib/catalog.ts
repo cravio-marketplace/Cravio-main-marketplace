@@ -14,6 +14,10 @@ export type CampusVendor = {
  status:string;
  opening_hours:string|null;
  verification_status:string;
+ featured:boolean;
+ featuredPriority:number;
+ ratingAverage:number|null;
+ ratingCount:number;
 };
 
 export type CampusMenuVariant = {
@@ -57,7 +61,7 @@ export function useCampusCatalog(){
 
   async function load(){
    try{
-    const [vr,mr]=await Promise.all([
+    const [vr,mr,fr,rr]=await Promise.all([
      supabase.from("vendors")
       .select("id,business_name,description,address,logo_url,cover_url,is_accepting_orders,status,opening_hours,verification_status")
       .eq("verification_status","accepted")
@@ -67,17 +71,29 @@ export function useCampusCatalog(){
      supabase.from("menu_items")
       .select("id,vendor_id,name,price,category,available,quantity,meal_time,image_url,item_variants(id,name,price,available,quantity)")
       .eq("available",true)
-      .order("id")
+      .order("id"),
+     supabase.from("featured_items")
+      .select("vendor_id,menu_item_id,priority,expires_at")
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+      .order("priority",{ascending:false}),
+     supabase.rpc("get_vendor_review_stats")
     ]);
 
     if(vr.error)throw vr.error;
     if(mr.error)throw mr.error;
+    if(fr.error)throw fr.error;
+    if(rr.error)throw rr.error;
     if(!active)return;
 
+    const ratingStats=new Map<string,{average:number;count:number}>((rr.data??[]).map((item:any)=>[String(item.vendor_id),{average:Number(item.average_rating),count:Number(item.review_count)}] as [string,{average:number;count:number}]));
     const eligibleVendors=(vr.data??[]).map(v=>({
      ...v,
      slug:slugify(v.business_name||v.id),
-     name:v.business_name||"Campus vendor"
+     name:v.business_name||"Campus vendor",
+     featured:false,
+     featuredPriority:0,
+     ratingAverage:ratingStats.get(String(v.id))?.average??null,
+     ratingCount:ratingStats.get(String(v.id))?.count??0
     })) as CampusVendor[];
     const eligibleVendorIds=new Set(eligibleVendors.map(v=>String(v.id)));
 
@@ -92,7 +108,19 @@ export function useCampusCatalog(){
      };
     }) as CampusMenuItem[];
 
-    setVendors(eligibleVendors);
+    const eligibleMenuIds=new Set(eligibleMenu.map(item=>String(item.id)));
+    const featuredPriorityByVendor=new Map<string,number>();
+    for(const placement of fr.data??[]){
+     if(!eligibleMenuIds.has(String(placement.menu_item_id)))continue;
+     const vendorId=String(placement.vendor_id),priority=Number(placement.priority||0);
+     featuredPriorityByVendor.set(vendorId,Math.max(featuredPriorityByVendor.get(vendorId)??-1,priority));
+    }
+    const rankedVendors=eligibleVendors.map(v=>({
+     ...v,
+     featured:featuredPriorityByVendor.has(String(v.id)),
+     featuredPriority:featuredPriorityByVendor.get(String(v.id))??-1
+    }));
+    setVendors(rankedVendors);
     setMenu(eligibleMenu);
     setError("");
    }catch(e){
