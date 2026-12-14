@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { UserRound } from "lucide-react";
 import { FavoriteButton } from "@/components/favorite-button";
 import { useCampusCatalog } from "@/lib/catalog";
@@ -32,13 +33,13 @@ export default function Home() {
   useEffect(() => {
     const supabase = createClient();
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
       if (active) {
         setCurrentUser(data.session?.user ? { email: data.session.user.email ?? undefined, name: String(data.session.user.user_metadata?.full_name || data.session.user.email?.split("@")[0] || "Account"), avatarUrl: typeof data.session.user.user_metadata?.avatar_url === "string" ? data.session.user.user_metadata.avatar_url : undefined } : null);
         setAuthReady(true);
       }
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
       if (active) setCurrentUser(session?.user ? { email: session.user.email ?? undefined, name: String(session.user.user_metadata?.full_name || session.user.email?.split("@")[0] || "Account"), avatarUrl: typeof session.user.user_metadata?.avatar_url === "string" ? session.user.user_metadata.avatar_url : undefined } : null);
     });
     return () => { active = false; subscription.unsubscribe(); };
