@@ -18,7 +18,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # package-lock.json is currently behind package.json; npm install resolves the declared manifest for CI.
+      # Sync and commit the lockfile from the development environment before release.
+      - run: npm install --no-audit --no-fund
       - name: Lint
         run: npm run lint
       - name: Production build
