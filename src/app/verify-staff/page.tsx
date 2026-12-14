@@ -49,7 +49,7 @@ export default function VerifyStaffPage() {
         setUserId(user.id);
         setName(String(user.user_metadata?.full_name || user.user_metadata?.name || ""));
         const { data, error: queryError } = await supabase.from("staff_verifications")
-          .select("user_id,full_name,campus,staff_id_number,document_path,status,rejection_reason,submitted_at")
+          .select("user_id,full_name,campus,staff_id_number,department,document_path,status,rejection_reason,submitted_at")
           .eq("user_id", user.id).maybeSingle();
         if (queryError) throw queryError;
         if (active && data) {
