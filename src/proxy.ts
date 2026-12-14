@@ -7,7 +7,9 @@ export async function proxy(request: NextRequest) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) return response;
 
+  const remember = request.cookies.get("cravio_remember_me")?.value === "1";
   const supabase = createServerClient(url, anonKey, {
+    cookieOptions: { maxAge: remember ? 30 * 24 * 60 * 60 : undefined },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet) {

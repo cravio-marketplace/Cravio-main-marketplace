@@ -6,7 +6,7 @@ import { useState } from "react";
 import {
   ArrowLeft, LayoutDashboard, Store, ClipboardList, Users, Wallet,
   MessageSquareWarning, ScrollText, Settings, ShieldCheck, UserRound,
-  Menu, X
+  Menu, X, FileCheck2
 } from "lucide-react";
 
 const links = [
@@ -14,6 +14,7 @@ const links = [
   { label: "Vendors", href: "/admin/vendors", Icon: Store },
   { label: "Orders", href: "/admin/orders", Icon: ClipboardList },
   { label: "Customers", href: "/admin/customers", Icon: Users },
+  { label: "Student verification", href: "/admin/student-verifications", Icon: FileCheck2 },
   { label: "Settlements", href: "/admin/settlements", Icon: Wallet },
   { label: "Disputes", href: "/admin/disputes", Icon: MessageSquareWarning },
   { label: "Audit log", href: "/admin/audit-logs", Icon: ScrollText },
