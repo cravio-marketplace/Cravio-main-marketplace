@@ -27,7 +27,7 @@ export default function LoginPage() {
       const explicitNext=query.get("redirectTo")||query.get("redirect");
       const validExplicitNext=Boolean(explicitNext&&explicitNext.startsWith("/")&&!explicitNext.startsWith("//"));
       let destination=validExplicitNext?explicitNext:"/";
-      if(!validExplicitNext&&data.user){const {data:verification}=await supabase.from("student_verifications").select("status").eq("user_id",data.user.id).maybeSingle();if(verification?.status!=="approved")destination=data.user.user_metadata?.account_type==="staff"?"/verify-staff":"/verify-student";}
+      if(!validExplicitNext&&data.user){const isStaff=data.user.user_metadata?.account_type==="staff";const {data:verification}=isStaff?await supabase.from("staff_verifications").select("status").eq("user_id",data.user.id).maybeSingle():await supabase.from("student_verifications").select("status").eq("user_id",data.user.id).maybeSingle();if(verification?.status!=="approved")destination=isStaff?"/verify-staff":"/verify-student";}
       router.replace(destination); router.refresh();
     } catch(err) { const message=err instanceof Error?err.message:"Unable to sign in. Please try again."; setError(/email not confirmed/i.test(message)?"Your email is not verified yet. Resend the confirmation link below.":/invalid login credentials/i.test(message)?"Email or password is incorrect. If you just created your account, verify your email first or reset your password.":message); setNeedsVerification(/email not confirmed|invalid login credentials/i.test(message)); }
     finally { setBusy(false); }
