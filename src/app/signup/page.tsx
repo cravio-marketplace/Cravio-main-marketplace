@@ -18,6 +18,10 @@ export default function SignupPage() {
       const supabase=createClient();
       const {data,error}=await supabase.auth.signUp({
         email:email.trim(),password,
+        options:{emailRedirectTo:`${window.location.origin}/auth/callback?next=/verify-account`,data:{full_name:name.trim(),phone:phone.trim()}}
+      });
+      if(error) throw error;
+      if(data.session){router.replace("/verify-account");router.refresh();}
         options:{emailRedirectTo:`${window.location.origin}/auth/callback?next=${accountType==="staff"?"/verify-staff":"/verify-student"}`,data:{full_name:name.trim(),phone:phone.trim(),account_type:accountType}}
       });
       if(error) throw error;

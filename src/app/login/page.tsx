@@ -27,6 +27,7 @@ export default function LoginPage() {
       const explicitNext=query.get("redirectTo")||query.get("redirect");
       const validExplicitNext=Boolean(explicitNext&&explicitNext.startsWith("/")&&!explicitNext.startsWith("//"));
       let destination=validExplicitNext?explicitNext:"/";
+      if(!validExplicitNext&&data.user){const [student,staff]=await Promise.all([supabase.from("student_verifications").select("status").eq("user_id",data.user.id).maybeSingle(),supabase.from("staff_verifications").select("status").eq("user_id",data.user.id).maybeSingle()]);if(student.error)throw student.error;if(staff.error)throw staff.error;if(student.data?.status!=="approved"&&staff.data?.status!=="approved")destination="/verify-account";}
       if(!validExplicitNext&&data.user){
         const kind=data.user.user_metadata?.account_type==="staff"?"staff":"student";
         const table=kind==="staff"?"staff_verifications":"student_verifications";
