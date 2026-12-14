@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { AuthChangeEvent, AuthError, Session, User } from "@supabase/supabase-js";
 
 export type FavoriteItem = {
   id: string;
@@ -55,7 +56,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     let supabase: ReturnType<typeof createClient>;
     try {
       supabase = createClient();
-      supabase.auth.getUser().then(({ data, error: authError }) => {
+      supabase.auth.getUser().then(({ data, error: authError }: { data: { user: User | null }; error: AuthError | null }) => {
         if (!alive) return;
         if (authError) setError(authError.message);
         const uid = data.user?.id ?? null;
@@ -68,7 +69,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
           setLoading(false);
         }
       });
-      const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const { data: listener } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
         if (!alive) return;
         const uid = session?.user.id ?? null;
         setUserId(uid);
