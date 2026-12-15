@@ -46,6 +46,9 @@ const slugify=(value:string)=>value.toLowerCase().normalize("NFKD").replace(/[^a
 // Null quantity means the vendor does not track stock for this item.
 // A tracked quantity of zero (or less) must never be offered to customers.
 const hasStock=(quantity:number|null|undefined)=>quantity==null||quantity>0;
+type CatalogVendorRow = { id: string; business_name: string | null; description: string | null; address: string | null; logo_url: string | null; cover_url: string | null; is_accepting_orders: boolean; status: string; opening_hours: string | null; verification_status: string };
+type ReviewStat = { vendor_id: string; average_rating: number | string | null; review_count: number | string | null };
+type FeaturedPlacement = { vendor_id: string; menu_item_id: number; priority: number | null; expires_at: string | null };
 const isVariantOrderable=(variant:CampusMenuVariant)=>variant.available===true&&hasStock(variant.quantity);
 const isMenuItemOrderable=(item:CampusMenuItem)=>item.available===true&&hasStock(item.quantity)&&(!item.item_variants?.length||item.item_variants.some(isVariantOrderable));
 
@@ -85,8 +88,10 @@ export function useCampusCatalog(){
     if(rr.error)throw rr.error;
     if(!active)return;
 
-    const ratingStats=new Map<string,{average:number;count:number}>((rr.data??[]).map((item:any)=>[String(item.vendor_id),{average:Number(item.average_rating),count:Number(item.review_count)}] as [string,{average:number;count:number}]));
-    const eligibleVendors=(vr.data??[]).map(v=>({
+    const reviewRows = (rr.data ?? []) as ReviewStat[];
+    const ratingStats=new Map<string,{average:number;count:number}>(reviewRows.map((item: ReviewStat)=>[String(item.vendor_id),{average:Number(item.average_rating),count:Number(item.review_count)}] as [string,{average:number;count:number}]));
+    const vendorRows = (vr.data ?? []) as CatalogVendorRow[];
+    const eligibleVendors=vendorRows.map((v: CatalogVendorRow)=>({
      ...v,
      slug:slugify(v.business_name||v.id),
      name:v.business_name||"Campus vendor",
@@ -97,10 +102,11 @@ export function useCampusCatalog(){
     })) as CampusVendor[];
     const eligibleVendorIds=new Set(eligibleVendors.map(v=>String(v.id)));
 
-    const eligibleMenu=(mr.data??[]).filter(raw=>{
+    const menuRows = (mr.data ?? []) as CampusMenuItem[];
+    const eligibleMenu=menuRows.filter((raw: CampusMenuItem)=>{
      const item=raw as CampusMenuItem;
      return eligibleVendorIds.has(String(item.vendor_id))&&isMenuItemOrderable(item);
-    }).map(raw=>{
+    }).map((raw: CampusMenuItem)=>{
      const item=raw as CampusMenuItem;
      return {
       ...item,
@@ -110,7 +116,8 @@ export function useCampusCatalog(){
 
     const eligibleMenuIds=new Set(eligibleMenu.map(item=>String(item.id)));
     const featuredPriorityByVendor=new Map<string,number>();
-    for(const placement of fr.data??[]){
+    const featuredRows = (fr.data ?? []) as FeaturedPlacement[];
+    for(const placement of featuredRows){
      if(!eligibleMenuIds.has(String(placement.menu_item_id)))continue;
      const vendorId=String(placement.vendor_id),priority=Number(placement.priority||0);
      featuredPriorityByVendor.set(vendorId,Math.max(featuredPriorityByVendor.get(vendorId)??-1,priority));

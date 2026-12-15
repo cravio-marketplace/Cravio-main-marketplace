@@ -15,6 +15,7 @@ const links = [
   { label: "Orders", href: "/admin/orders", Icon: ClipboardList },
   { label: "Customers", href: "/admin/customers", Icon: Users },
   { label: "Student verification", href: "/admin/student-verifications", Icon: FileCheck2 },
+  { label: "Staff verification", href: "/admin/staff-verifications", Icon: FileCheck2 },
   { label: "Settlements", href: "/admin/settlements", Icon: Wallet },
   { label: "Disputes", href: "/admin/disputes", Icon: MessageSquareWarning },
   { label: "Audit log", href: "/admin/audit-logs", Icon: ScrollText },

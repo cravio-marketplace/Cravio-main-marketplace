@@ -30,6 +30,7 @@ type CartContextValue = {
 
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "cravio-cart-v1";
+type LiveMenuItem = { id: number | string; vendor_id: string; name: string; price: number; image_url: string | null; available: boolean; quantity: number | null };
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -99,7 +100,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         .in("id", itemIds);
       if (error || !active) return;
 
-      const liveItems = new Map((data || []).map(item => [String(item.id), item]));
+      const liveRows = (data ?? []) as LiveMenuItem[];
+      const liveItems = new Map<string, LiveMenuItem>(liveRows.map((item: LiveMenuItem) => [String(item.id), item]));
       setItems(current => current.flatMap(item => {
         if (item.vendorId !== cartVendorId) return [item];
         const live = liveItems.get(String(item.menuItemId));
