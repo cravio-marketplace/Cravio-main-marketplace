@@ -20,18 +20,16 @@ export default function CheckoutPage(){
     const supabase=createClient();
     const {data:{user},error:authError}=await supabase.auth.getUser();
     if(authError||!user)throw new Error("Sign in to check your identity verification.");
-    const isStaff=user.user_metadata?.account_type==="staff";
+    // app_metadata is the trusted account type set by admin review. user_metadata
+    // is used only as a pre-approval UI hint for the correct verification page.
+    const accountType=user.app_metadata?.account_type||user.user_metadata?.account_type||"student";
+    const isStaff=accountType==="staff";
     if(active){setVerificationPath(isStaff?"/verify-staff":"/verify-student");setVerificationKind(isStaff?"staff":"student");}
-    const [studentResult,staffResult]=await Promise.all([
-     supabase.from("student_verifications").select("status").eq("user_id",user.id).maybeSingle(),
-     supabase.from("staff_verifications").select("status").eq("user_id",user.id).maybeSingle()
-    ]);
-    if(studentResult.error)throw studentResult.error;
-    const staffMissing=staffResult.error&&["42P01","PGRST205"].includes(staffResult.error.code);
-    if(staffResult.error&&!staffMissing)throw staffResult.error;
-    const approved=studentResult.data?.status==="approved"||(!staffMissing&&staffResult.data?.status==="approved");
-    const status=approved?"approved":(studentResult.data?.status||(!staffMissing?staffResult.data?.status:null)||"unverified");
-    if(active)setVerificationStatus(status);
+    if(!["student","staff"].includes(accountType))throw new Error("Your account identity type is unavailable. Contact Cravio support.");
+    const table=isStaff?"staff_verifications":"student_verifications";
+    const {data,error}=await supabase.from(table).select("status").eq("user_id",user.id).maybeSingle();
+    if(error)throw error;
+    if(active)setVerificationStatus(data?.status||"unverified");
    }catch(e){if(active){setVerificationStatus(null);setVerificationError(e instanceof Error?e.message:"Unable to check student verification.");}}
    finally{if(active)setVerificationLoading(false);}
   }
