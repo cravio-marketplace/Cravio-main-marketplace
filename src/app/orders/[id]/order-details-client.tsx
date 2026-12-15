@@ -30,7 +30,7 @@ export default function OrderDetailsClient() {
   const supabase=createClient();
   async function load(){
    try{
-    const api=process.env.NEXT_PUBLIC_CRAVIO_API_URL?.replace(/\/$/,"");
+    const api=(process.env.NEXT_PUBLIC_CRAVIO_API_URL || "https://cravio-marketplace-jwlq.onrender.com").replace(/\/$/, "");
     if(!api)throw new Error("Order tracking is not configured. The customer API URL is missing.");
     const {data:{session}}=await supabase.auth.getSession();
     if(!session){window.location.assign(`/login?redirect=/orders/${id}`);return;}
@@ -65,7 +65,7 @@ export default function OrderDetailsClient() {
    const supabase=createClient();
    const {data:{session},error:sessionError}=await supabase.auth.getSession();
    if(sessionError||!session)throw new Error("Sign in again to submit your review.");
-   const api=process.env.NEXT_PUBLIC_CRAVIO_API_URL?.replace(/\/$/,"");
+   const api=(process.env.NEXT_PUBLIC_CRAVIO_API_URL || "https://cravio-marketplace-jwlq.onrender.com").replace(/\/$/, "");
    if(!api)throw new Error("The customer API is not configured.");
    const response=await fetch(api+"/api/customer/orders/reviews",{
     method:"POST",
