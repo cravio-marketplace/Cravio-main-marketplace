@@ -46,8 +46,22 @@ export default function OrderDetailsClient() {
     const response=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(payload.error||"Unable to load this order.");
-    const loadedOrder=payload.order||null;
+    let loadedOrder=payload.order||null;
+    if(paymentReturn&&returnTransactionId&&returnTxRef&&loadedOrder?.payment_method==="flutterwave"&&loadedOrder.payment_status!=="paid"&&verifiedReturnRef.current!==returnTransactionId){
+     verifiedReturnRef.current=returnTransactionId;
+     const verifyResponse=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}/payment/verify`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},
+      body:JSON.stringify({transaction_id:returnTransactionId,tx_ref:returnTxRef})
+     });
+     const verifyPayload=await verifyResponse.json().catch(()=>({}));
+     if(!verifyResponse.ok)setPaymentError(verifyPayload.error||"Payment is still being verified. This page will refresh automatically.");
+     const refreshed=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${session.access_token}`},cache:"no-store"});
+     const refreshedPayload=await refreshed.json().catch(()=>({}));
+     if(refreshed.ok)loadedOrder=refreshedPayload.order||loadedOrder;
+    }
     if(active)setOrder(loadedOrder);
+    if(loadedOrder?.payment_method==="flutterwave"&&loadedOrder.payment_status==="paid")clearCart();
     if(loadedOrder?.status==="completed"&&!reviewChecked.current){
      setReviewLoading(true);
      const reviewResponse=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}/review`,{headers:{Authorization:`Bearer ${session.access_token}`},cache:"no-store"});
@@ -66,7 +80,7 @@ export default function OrderDetailsClient() {
    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"orders",filter:"id=eq."+id},()=>{void load()})
    .subscribe();
   return()=>{active=false;window.clearInterval(pollTimer);void supabase.removeChannel(channel);};
- },[id]);
+ },[id,paymentReturn,returnTransactionId,returnTxRef,clearCart]);
  async function submitReview(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();if(!order||reviewBusy||review)return;
   setReviewBusy(true);setReviewError("");
