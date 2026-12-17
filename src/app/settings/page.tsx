@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 export default function SettingsPage() {
   const router = useRouter();
   const [name, setName] = useState("");
+  const [accountType, setAccountType] = useState<"student" | "staff">("student");
   const [initialName, setInitialName] = useState("");
   const [email, setEmail] = useState("");
   const [newEmail, setNewEmail] = useState("");
@@ -34,14 +35,16 @@ export default function SettingsPage() {
       if (!active) return;
 
       const accountName = String(user.user_metadata?.full_name || user.user_metadata?.name || "");
+      const selectedType: "student" | "staff" = user.user_metadata?.account_type === "staff" ? "staff" : "student";
+      setAccountType(selectedType);
       setName(accountName);
       setInitialName(accountName);
       setEmail(user.email || "");
       setNewEmail(user.email || "");
 
       const [student, staff] = await Promise.all([
-        supabase.from("student_verifications").select("status").eq("user_id", user.id).maybeSingle(),
-        supabase.from("staff_verifications").select("status").eq("user_id", user.id).maybeSingle(),
+        selectedType === "student" ? supabase.from("student_verifications").select("status").eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+        selectedType === "staff" ? supabase.from("staff_verifications").select("status").eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
       ]);
       if (!active) return;
 
@@ -131,10 +134,7 @@ export default function SettingsPage() {
 
         <section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5 sm:p-7">
           <div className="flex items-center gap-3"><ShieldCheck size={19} className="text-[#ff6b00]"/><h2 className="text-sm font-bold">Identity verification</h2></div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl bg-[#f8f6f4] p-3"><p className="text-xs text-[#938980]">Student</p><p className="mt-1 text-sm font-bold capitalize">{studentStatus.replaceAll("_", " ")}</p><Link href="/verify-student" className="mt-3 inline-block text-xs font-bold text-[#e96000]">Manage student verification</Link></div>
-            <div className="rounded-xl bg-[#f8f6f4] p-3"><p className="text-xs text-[#938980]">Staff</p><p className="mt-1 text-sm font-bold capitalize">{staffStatus.replaceAll("_", " ")}</p><Link href="/verify-staff" className="mt-3 inline-block text-xs font-bold text-[#e96000]">Manage staff verification</Link></div>
-          </div>
+          <div className="mt-4 rounded-xl bg-[#f8f6f4] p-3"><p className="text-xs text-[#938980]">{accountType === "staff" ? "Staff verification" : "Student verification"}</p><p className="mt-1 text-sm font-bold capitalize">{(accountType === "staff" ? staffStatus : studentStatus).replaceAll("_", " ")}</p><Link href={accountType === "staff" ? "/verify-staff" : "/verify-student"} className="mt-3 inline-block text-xs font-bold text-[#e96000]">Manage {accountType} verification</Link></div>
           {verificationError && <p role="alert" className="mt-3 text-xs text-amber-700">{verificationError}</p>}
         </section>
 
