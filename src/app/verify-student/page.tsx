@@ -87,7 +87,7 @@ export default function VerifyStudentPage() {
       });
       if (uploadError) throw uploadError;
 
-      const { error: metadataError } = await supabase.auth.updateUser({ data: { full_name: name.trim() } });
+      const { error: metadataError } = await supabase.auth.updateUser({ data: { full_name: name.trim(), account_type: "student" } });
       if (metadataError) throw metadataError;
 
       const payload = {
