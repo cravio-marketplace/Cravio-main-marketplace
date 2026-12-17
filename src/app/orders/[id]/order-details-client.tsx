@@ -47,12 +47,12 @@ export default function OrderDetailsClient() {
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(payload.error||"Unable to load this order.");
     let loadedOrder=payload.order||null;
-    if(paymentReturn&&returnTransactionId&&returnTxRef&&loadedOrder?.payment_method==="flutterwave"&&loadedOrder.payment_status!=="paid"&&verifiedReturnRef.current!==returnTransactionId){
+    if(paymentReturn&&returnTxRef&&loadedOrder?.payment_method==="flutterwave"&&loadedOrder.payment_status!=="paid"&&verifiedReturnRef.current!==returnTransactionId){
      verifiedReturnRef.current=returnTransactionId;
      const verifyResponse=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}/payment/verify`,{
       method:"POST",
       headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},
-      body:JSON.stringify({transaction_id:returnTransactionId,tx_ref:returnTxRef})
+      body:JSON.stringify({transaction_id:returnTransactionId||undefined,tx_ref:returnTxRef})
      });
      const verifyPayload=await verifyResponse.json().catch(()=>({}));
      if(!verifyResponse.ok)setPaymentError(verifyPayload.error||"Payment is still being verified. This page will refresh automatically.");
