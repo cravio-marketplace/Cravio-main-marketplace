@@ -2,17 +2,26 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, MapPin, PackageCheck, ShieldCheck, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useCart } from "@/components/cart-provider";
 
-type Order={id:number;vendor_id:string;items:Array<{name:string;quantity:number;price:number}>;total_price:number;subtotal_price?:number;service_fee?:number;payment_method:string;payment_status:string;status:string;pickup_code:string|null;pickup_point:string;pickup_instructions:string|null;created_at:string};
+type Order={id:number;vendor_id:string;items:Array<{name:string;quantity:number;price:number}>;total_price:number;subtotal_price?:number;service_fee?:number;payment_method:string;payment_status:string;status:string;payment_expires_at:string|null;paid_at:string|null;gateway_fee_kobo:number;pickup_code:string|null;pickup_point:string;pickup_instructions:string|null;created_at:string};
 const money=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",minimumFractionDigits:0,maximumFractionDigits:2}).format(n/100);
 const label=(s:string)=>s.replace(/_/g," ").replace(/\b\w/g,m=>m.toUpperCase());
 const stages=["pending","accepted","ready","completed"];
 
 export default function OrderDetailsClient() {
  const {id}=useParams<{id:string}>();
+ const searchParams=useSearchParams();
+ const paymentReturn=searchParams.get("payment")==="return";
+ const returnTransactionId=searchParams.get("transaction_id")||"";
+ const returnTxRef=searchParams.get("tx_ref")||"";
+ const {clearCart}=useCart();
+ const [paymentBusy,setPaymentBusy]=useState(false);
+ const [paymentError,setPaymentError]=useState("");
+ const verifiedReturnRef=useRef<string|null>(null);
  const [order,setOrder]=useState<Order|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
@@ -37,8 +46,22 @@ export default function OrderDetailsClient() {
     const response=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${session.access_token}`}});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(payload.error||"Unable to load this order.");
-    const loadedOrder=payload.order||null;
+    let loadedOrder=payload.order||null;
+    if(paymentReturn&&returnTxRef&&loadedOrder?.payment_method==="flutterwave"&&loadedOrder.payment_status!=="paid"&&verifiedReturnRef.current!==returnTransactionId){
+     verifiedReturnRef.current=returnTransactionId;
+     const verifyResponse=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}/payment/verify`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},
+      body:JSON.stringify({transaction_id:returnTransactionId||undefined,tx_ref:returnTxRef})
+     });
+     const verifyPayload=await verifyResponse.json().catch(()=>({}));
+     if(!verifyResponse.ok)setPaymentError(verifyPayload.error||"Payment is still being verified. This page will refresh automatically.");
+     const refreshed=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${session.access_token}`},cache:"no-store"});
+     const refreshedPayload=await refreshed.json().catch(()=>({}));
+     if(refreshed.ok)loadedOrder=refreshedPayload.order||loadedOrder;
+    }
     if(active)setOrder(loadedOrder);
+    if(loadedOrder?.payment_method==="flutterwave"&&loadedOrder.payment_status==="paid")clearCart();
     if(loadedOrder?.status==="completed"&&!reviewChecked.current){
      setReviewLoading(true);
      const reviewResponse=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}/review`,{headers:{Authorization:`Bearer ${session.access_token}`},cache:"no-store"});
@@ -57,7 +80,24 @@ export default function OrderDetailsClient() {
    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"orders",filter:"id=eq."+id},()=>{void load()})
    .subscribe();
   return()=>{active=false;window.clearInterval(pollTimer);void supabase.removeChannel(channel);};
- },[id]);
+ },[id,paymentReturn,returnTransactionId,returnTxRef,clearCart]);
+ async function continuePayment(){
+  if(paymentBusy)return;
+  setPaymentBusy(true);setPaymentError("");
+  try{
+   const supabase=createClient();
+   const {data:{session},error:sessionError}=await supabase.auth.getSession();
+   if(sessionError||!session)throw new Error("Sign in again to continue payment.");
+   const api=(process.env.NEXT_PUBLIC_CRAVIO_API_URL || "https://cravio-marketplace-jwlq.onrender.com").replace(/\/$/,"");
+   const response=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}/payment`,{method:"POST",headers:{Authorization:`Bearer ${session.access_token}`}});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.error||"Unable to continue payment.");
+   if(payload.checkout_url){window.location.assign(payload.checkout_url);return;}
+   if(payload.already_paid){window.location.reload();return;}
+   throw new Error("A secure payment link was not returned.");
+  }catch(e){setPaymentError(e instanceof Error?e.message:"Unable to continue payment.");}
+  finally{setPaymentBusy(false);}
+ }
  async function submitReview(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();if(!order||reviewBusy||review)return;
   setReviewBusy(true);setReviewError("");
@@ -87,7 +127,7 @@ export default function OrderDetailsClient() {
    {order.status==="ready"&&order.pickup_code&&<div className="mt-6 rounded-2xl border border-[#bfe1bd] bg-[#f0faef] p-5 text-center"><p className="text-[10px] font-extrabold tracking-wider text-[#397b40]">YOUR PICKUP CODE</p><p className="mt-2 font-[family-name:var(--font-space-grotesk)] text-4xl font-bold tracking-[8px] text-[#245e2b]">{order.pickup_code}</p><p className="mt-2 text-xs text-[#547b57]">Show this code to the vendor when collecting your order.</p></div>}
   </section>
   <section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5"><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Items ordered</h2><div className="mt-4 space-y-3">{order.items?.map((item,index)=><div key={index} className="flex justify-between gap-3 text-sm"><span className="text-[#726960]">{item.quantity} × {item.name}</span><strong>{money(item.price*item.quantity)}</strong></div>)}</div><div className="my-4 border-t border-[#eee9e5]"/><div className="flex justify-between text-sm"><span className="text-[#817971]">Food subtotal</span><strong>{money(order.subtotal_price??(order.total_price-(order.service_fee||0)))}</strong></div><div className="mt-2 flex justify-between text-sm"><span className="text-[#817971]">Service fee</span><strong>{(order.service_fee||0)===0?"Free":money(order.service_fee||0)}</strong></div><div className="my-3 border-t border-[#eee9e5]"/><div className="flex justify-between text-sm"><span className="text-[#817971]">Total</span><strong className="text-lg">{money(order.total_price)}</strong></div></section>
-  <section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5"><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Pickup & payment</h2><div className="mt-4 flex gap-3"><MapPin size={17} className="mt-0.5 text-[#ff6b00]"/><div><p className="text-xs font-bold">Pickup point</p><p className="mt-1 text-sm text-[#756b63]">{order.pickup_point}</p>{order.pickup_instructions&&<p className="mt-1 text-xs text-[#8d837b]">{order.pickup_instructions}</p>}</div></div><div className="mt-4 flex gap-3"><ShieldCheck size={17} className="mt-0.5 text-[#ff6b00]"/><div><p className="text-xs font-bold">{label(order.payment_method)} · {label(order.payment_status)}</p><p className="mt-1 text-xs text-[#8d837b]">Pay the vendor when you collect your order.</p></div></div></section>
+  <section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5"><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Pickup & payment</h2><div className="mt-4 flex gap-3"><MapPin size={17} className="mt-0.5 text-[#ff6b00]"/><div><p className="text-xs font-bold">Pickup point</p><p className="mt-1 text-sm text-[#756b63]">{order.pickup_point}</p>{order.pickup_instructions&&<p className="mt-1 text-xs text-[#8d837b]">{order.pickup_instructions}</p>}</div></div><div className="mt-4 flex gap-3"><ShieldCheck size={17} className="mt-0.5 text-[#ff6b00]"/><div><p className="text-xs font-bold">{label(order.payment_method)} · {label(order.payment_status)}</p><p className="mt-1 text-xs text-[#8d837b]">{order.payment_method==="flutterwave"?(order.payment_status==="paid"?"Flutterwave has confirmed your payment. The vendor can now process your order.":order.payment_status==="expired"?"The 15-minute payment window expired. Your reserved stock has been released.":order.payment_status==="refunded"?"Your online payment has been refunded.":order.payment_status==="refund_pending"?"Your refund is being processed.":"Complete online payment within 15 minutes. The vendor will only receive your order after payment is verified."):"Pay the vendor when you collect your order."}</p></div></div>{order.payment_method==="flutterwave"&&order.payment_status==="unpaid"&&order.status==="pending"&&<div className="mt-5"><button onClick={continuePayment} disabled={paymentBusy} className="w-full rounded-xl bg-[#ff6b00] px-4 py-3 text-xs font-extrabold text-white disabled:opacity-60">{paymentBusy?"Preparing secure checkout…":"Continue to Flutterwave payment"}</button></div>}{paymentError&&<p role="status" className="mt-3 rounded-lg bg-[#fff8f2] p-3 text-xs text-[#9a531d]">{paymentError}</p>}</section>
   {order.status==="completed"&&<section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5 sm:p-6"><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Rate your experience</h2><p className="mt-1 text-xs text-[#8d837b]">Only completed Cravio orders can be reviewed.</p>{reviewLoading?<p className="mt-4 text-xs text-[#8d837b]">Checking your review…</p>:review?<div className="mt-4 rounded-xl bg-[#f8f5f2] p-4"><div className="flex items-center gap-1 text-[#d58b18]">{Array.from({length:5},(_,i)=><Star key={i} size={17} fill={i<review.rating?"currentColor":"none"}/>)}</div><p className="mt-2 text-sm font-semibold">Thank you for your verified-purchase review.</p>{review.comment&&<p className="mt-2 text-sm leading-6 text-[#756b63]">{review.comment}</p>}</div>:<form onSubmit={submitReview} className="mt-4"><p className="text-xs font-bold">Your rating</p><div className="mt-2 flex gap-2">{[1,2,3,4,5].map(value=><button key={value} type="button" onClick={()=>setReviewRating(value)} aria-label={value+" star"+(value===1?"":"s")} className={value<=reviewRating?"text-[#d58b18]":"text-[#d9d1ca]"}><Star size={28} fill={value<=reviewRating?"currentColor":"none"}/></button>)}</div><label className="mt-4 block text-xs font-bold">Comment <span className="font-normal text-[#938980]">(optional)</span><textarea value={reviewComment} onChange={e=>setReviewComment(e.target.value.slice(0,1000))} rows={3} placeholder="Share a little about your experience..." className="mt-2 w-full rounded-xl border border-[#eae4de] p-3 text-sm font-normal outline-none focus:border-[#ff6b00]"/></label><p className="mt-1 text-right text-[10px] text-[#a19891]">{reviewComment.length}/1000</p>{reviewError&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">{reviewError}</p>}<button disabled={reviewBusy} className="mt-4 rounded-xl bg-[#ff6b00] px-5 py-3 text-xs font-bold text-white disabled:opacity-60">{reviewBusy?"Submitting review…":"Submit review"}</button></form>}</section>}
   </>}
    <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-[#9a9189]"><Clock3 size={14}/> Order status updates automatically while this page is open.</div>
