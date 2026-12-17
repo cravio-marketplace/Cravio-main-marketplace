@@ -2,17 +2,26 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, MapPin, PackageCheck, ShieldCheck, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useCart } from "@/components/cart-provider";
 
-type Order={id:number;vendor_id:string;items:Array<{name:string;quantity:number;price:number}>;total_price:number;subtotal_price?:number;service_fee?:number;payment_method:string;payment_status:string;status:string;pickup_code:string|null;pickup_point:string;pickup_instructions:string|null;created_at:string};
+type Order={id:number;vendor_id:string;items:Array<{name:string;quantity:number;price:number}>;total_price:number;subtotal_price?:number;service_fee?:number;payment_method:string;payment_status:string;status:string;payment_expires_at:string|null;paid_at:string|null;gateway_fee_kobo:number;pickup_code:string|null;pickup_point:string;pickup_instructions:string|null;created_at:string};
 const money=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",minimumFractionDigits:0,maximumFractionDigits:2}).format(n/100);
 const label=(s:string)=>s.replace(/_/g," ").replace(/\b\w/g,m=>m.toUpperCase());
 const stages=["pending","accepted","ready","completed"];
 
 export default function OrderDetailsClient() {
  const {id}=useParams<{id:string}>();
+ const searchParams=useSearchParams();
+ const paymentReturn=searchParams.get("payment")==="return";
+ const returnTransactionId=searchParams.get("transaction_id")||"";
+ const returnTxRef=searchParams.get("tx_ref")||"";
+ const {clearCart}=useCart();
+ const [paymentBusy,setPaymentBusy]=useState(false);
+ const [paymentError,setPaymentError]=useState("");
+ const verifiedReturnRef=useRef<string|null>(null);
  const [order,setOrder]=useState<Order|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
