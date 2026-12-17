@@ -84,11 +84,13 @@ export function useCampusCatalog(){
 
     if(vr.error)throw vr.error;
     if(mr.error)throw mr.error;
-    if(fr.error)throw fr.error;
-    if(rr.error)throw rr.error;
+    // Featured placements and review aggregates only affect ranking. They must
+    // never prevent the core vendor and menu catalog from rendering.
+    if(fr.error)console.warn("[catalog] Featured placements unavailable:",fr.error);
+    if(rr.error)console.warn("[catalog] Vendor review aggregates unavailable:",rr.error);
     if(!active)return;
 
-    const reviewRows = (rr.data ?? []) as ReviewStat[];
+    const reviewRows = (rr.error ? [] : rr.data ?? []) as ReviewStat[];
     const ratingStats=new Map<string,{average:number;count:number}>(reviewRows.map((item: ReviewStat)=>[String(item.vendor_id),{average:Number(item.average_rating),count:Number(item.review_count)}] as [string,{average:number;count:number}]));
     const vendorRows = (vr.data ?? []) as CatalogVendorRow[];
     const eligibleVendors=vendorRows.map((v: CatalogVendorRow)=>({
@@ -116,7 +118,7 @@ export function useCampusCatalog(){
 
     const eligibleMenuIds=new Set(eligibleMenu.map(item=>String(item.id)));
     const featuredPriorityByVendor=new Map<string,number>();
-    const featuredRows = (fr.data ?? []) as FeaturedPlacement[];
+    const featuredRows = (fr.error ? [] : fr.data ?? []) as FeaturedPlacement[];
     for(const placement of featuredRows){
      if(!eligibleMenuIds.has(String(placement.menu_item_id)))continue;
      const vendorId=String(placement.vendor_id),priority=Number(placement.priority||0);
@@ -131,7 +133,8 @@ export function useCampusCatalog(){
     setMenu(eligibleMenu);
     setError("");
    }catch(e){
-    if(active)setError(e instanceof Error?e.message:"Could not load campus catalog.");
+    const detail = e && typeof e === "object" && "message" in e ? String((e as {message?:unknown}).message || "") : e instanceof Error ? e.message : "";
+    if(active)setError(detail || "Could not load campus catalog. Check the catalog permissions and database connection.");
    }finally{
     if(active)setLoading(false);
    }
