@@ -98,6 +98,24 @@ export default function CheckoutPage(){
    if(!response.ok)throw new Error(payload.error||"We couldn't place your order. Please try again.");
    const orderId=payload.order?.id;
    if(!orderId)throw new Error("The order was received but the server did not return an order reference. Contact support before retrying.");
+   if(payment==="flutterwave"){
+    const paymentResponse=await fetch(`${apiBase}/api/customer/orders/${orderId}/payment`,{
+     method:"POST",
+     headers:{Authorization:`Bearer ${session.access_token}`},
+    });
+    const paymentPayload=await paymentResponse.json().catch(()=>({}));
+    if(!paymentResponse.ok)throw new Error(paymentPayload.error||"Unable to start secure online payment.");
+    if(paymentPayload.checkout_url){
+     window.location.assign(paymentPayload.checkout_url);
+     return;
+    }
+    if(paymentPayload.already_paid){
+     clearCart();
+     router.replace(`/orders/${orderId}`);
+     return;
+    }
+    throw new Error("Flutterwave did not return a secure checkout link.");
+   }
    clearCart();
    router.replace(`/orders/${orderId}`);
   }catch(error){
@@ -117,13 +135,13 @@ export default function CheckoutPage(){
     </div>
     <div className="rounded-2xl border border-[#eee9e5] bg-white p-5 sm:p-6"><div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#fff1e7] text-[#ff6b00]"><CheckCircle2 size={17}/></span><div><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Payment method</h2><p className="text-[11px] text-[#938980]">Choose how you want to pay.</p></div></div>
      <div className="mt-5 space-y-3"><label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${payment==="cash"?"border-[#ff6b00] bg-[#fff8f2]":"border-[#eee9e5]"}`}><input type="radio" name="payment" value="cash" checked={payment==="cash"} onChange={()=>setPayment("cash")} className="mt-1 accent-[#ff6b00]"/><span className="flex-1"><strong className="block text-sm">Cash on Pickup</strong><span className="mt-1 block text-xs text-[#8e847b]">Pay the vendor when you collect your order.</span></span><span className="rounded-md bg-[#e9f7e7] px-2 py-1 text-[9px] font-bold text-[#397b40]">Available at launch</span></label>
-      <label className="flex cursor-not-allowed items-start gap-3 rounded-xl border border-[#eee9e5] p-4 opacity-60"><input type="radio" name="payment" disabled className="mt-1"/><span className="flex-1"><strong className="block text-sm">Pay online with Flutterwave</strong><span className="mt-1 block text-xs text-[#8e847b]">Card, bank transfer and other supported methods.</span></span><span className="rounded-md bg-[#f1eeeb] px-2 py-1 text-[9px] font-bold text-[#827970]">Coming soon</span></label>
+      <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${payment==="flutterwave"?"border-[#ff6b00] bg-[#fff8f2]":"border-[#eee9e5]"}`}><input type="radio" name="payment" value="flutterwave" checked={payment==="flutterwave"} onChange={()=>setPayment("flutterwave")} className="mt-1 accent-[#ff6b00]"/><span className="flex-1"><strong className="block text-sm">Pay online with Flutterwave</strong><span className="mt-1 block text-xs text-[#8e847b]">Pay securely online using card, bank transfer and other supported methods.</span></span><span className="rounded-md bg-[#e9f7e7] px-2 py-1 text-[9px] font-bold text-[#397b40]">Online payment</span></label>
      </div>
     </div>
     {!verificationLoading&&verificationStatus!=="approved"&&<div className="rounded-2xl border border-[#f0d9b9] bg-[#fff9ef] p-4"><strong className="text-sm">{verificationStatus==="pending"?`Your ${verificationKind} ID is being reviewed`:verificationStatus==="rejected"?"Identity verification needs an update":"Verify your MIU student or staff status to continue"}</strong><p className="mt-1 text-xs leading-5 text-[#806b50]">{verificationError|| (verificationStatus==="pending"?"You can browse Cravio while you wait. Checkout becomes available after approval.":`Submit your MIU ${verificationKind} identity details. Your account can still browse while unverified.`)}</p><Link href={`${verificationPath}?redirect=/checkout`} className="mt-3 inline-flex rounded-lg bg-[#ff6b00] px-4 py-2.5 text-xs font-bold text-white">{verificationStatus==="pending"?"View verification":"Complete verification"}</Link></div>}
     {errors.length>0&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">{errors.map(e=><p key={e}>{e}</p>)}</div>}
     {submitError&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs leading-5 text-red-700">{submitError}</div>}
-    <button onClick={placeOrder} disabled={submitting||verificationLoading||verificationStatus!=="approved"} className="w-full rounded-xl bg-[#ff6b00] px-5 py-4 text-sm font-extrabold text-white shadow-[0_8px_18px_#ff6b0030] transition hover:bg-[#e85f00] disabled:cursor-wait disabled:opacity-60">{submitting?"Placing your order…":verificationLoading?"Checking identity status…":verificationStatus!=="approved"?"Verification required":"Place order"}</button>
+    <button onClick={placeOrder} disabled={submitting||verificationLoading||verificationStatus!=="approved"} className="w-full rounded-xl bg-[#ff6b00] px-5 py-4 text-sm font-extrabold text-white shadow-[0_8px_18px_#ff6b0030] transition hover:bg-[#e85f00] disabled:cursor-wait disabled:opacity-60">{submitting?(payment==="flutterwave"?"Preparing secure payment…":"Placing your order…"):verificationLoading?"Checking identity status…":verificationStatus!=="approved"?"Verification required":"Place order"}</button>
    </section>
    <aside className="h-fit rounded-2xl border border-[#eee9e5] bg-white p-5 lg:sticky lg:top-6"><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Order summary</h2><p className="mt-1 text-xs text-[#92877e]">{vendorName} · Pickup</p><div className="mt-5 space-y-3">{items.map(item=><div key={item.id} className="flex justify-between gap-3 text-xs"><span className="min-w-0 text-[#726960]">{item.quantity} × {item.name}</span><strong className="shrink-0">{money(item.price*item.quantity)}</strong>{item.specialInstructions?.trim()&&<p className="mt-1 w-full text-[10px] leading-4 text-[#8d837b]">Prep: {item.specialInstructions}</p>}</div>)}</div><div className="my-5 border-t border-dashed border-[#e8e0d9]"/><div className="flex justify-between text-xs text-[#817971]"><span>Items ({itemCount})</span><strong className="text-[#1f1f1f]">{money(subtotal)}</strong></div><div className="mt-3 flex justify-between text-xs text-[#817971]"><span>Service fee{firstOrder&&serviceFee===0?" · first order waived":""}</span><strong className={serviceFee===0?"text-[#397b40]":"text-[#1f1f1f]"}>{feeLoading?"Calculating…":serviceFee===null?"Sign in to calculate":serviceFee===0?"Free":money(serviceFee)}</strong></div><div className="my-5 border-t border-[#eee9e5]"/><div className="flex justify-between"><strong className="text-sm">Total</strong><strong className="text-xl">{serviceFee===null?money(subtotal):money(subtotal+serviceFee)}</strong></div><div className="mt-5 flex items-start gap-2 rounded-xl bg-[#f7f5f2] p-3 text-[10px] leading-5 text-[#837970]"><Clock3 size={14} className="mt-0.5 shrink-0"/> Your preparation notes will be sent to the vendor with each food item.</div></aside>
    </div>
