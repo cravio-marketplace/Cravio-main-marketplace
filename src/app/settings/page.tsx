@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 export default function SettingsPage() {
   const router = useRouter();
   const [name, setName] = useState("");
+  const [accountType, setAccountType] = useState<"student" | "staff">("student");
   const [initialName, setInitialName] = useState("");
   const [email, setEmail] = useState("");
   const [newEmail, setNewEmail] = useState("");
@@ -34,6 +35,7 @@ export default function SettingsPage() {
       if (!active) return;
 
       const accountName = String(user.user_metadata?.full_name || user.user_metadata?.name || "");
+      setAccountType(user.user_metadata?.account_type === "staff" ? "staff" : "student");
       setName(accountName);
       setInitialName(accountName);
       setEmail(user.email || "");
