@@ -81,6 +81,23 @@ export default function OrderDetailsClient() {
    .subscribe();
   return()=>{active=false;window.clearInterval(pollTimer);void supabase.removeChannel(channel);};
  },[id,paymentReturn,returnTransactionId,returnTxRef,clearCart]);
+ async function continuePayment(){
+  if(paymentBusy)return;
+  setPaymentBusy(true);setPaymentError("");
+  try{
+   const supabase=createClient();
+   const {data:{session},error:sessionError}=await supabase.auth.getSession();
+   if(sessionError||!session)throw new Error("Sign in again to continue payment.");
+   const api=(process.env.NEXT_PUBLIC_CRAVIO_API_URL || "https://cravio-marketplace-jwlq.onrender.com").replace(/\\/$/,"");
+   const response=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}/payment`,{method:"POST",headers:{Authorization:`Bearer ${session.access_token}`}});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.error||"Unable to continue payment.");
+   if(payload.checkout_url){window.location.assign(payload.checkout_url);return;}
+   if(payload.already_paid){window.location.reload();return;}
+   throw new Error("A secure payment link was not returned.");
+  }catch(e){setPaymentError(e instanceof Error?e.message:"Unable to continue payment.");}
+  finally{setPaymentBusy(false);}
+ }
  async function submitReview(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();if(!order||reviewBusy||review)return;
   setReviewBusy(true);setReviewError("");
