@@ -118,7 +118,7 @@ export default function SettingsPage() {
     setDeleteBusy(true);
     setDeleteError("");
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_CRAVIO_API_URL?.replace(/\\/+$/, "");
+      const apiUrl = process.env.NEXT_PUBLIC_CRAVIO_API_URL?.replace(/\/+$/, "");
       if (!apiUrl) throw new Error("Account deletion is temporarily unavailable. Please contact Cravio support.");
 
       const supabase = createClient();
