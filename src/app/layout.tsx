@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Space_Grotesk, DM_Sans } from "next/font/google";
 import "./globals.css";
 import "./cravio-loader.css";
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${spaceGrotesk.variable} ${dmSans.variable}`} suppressHydrationWarning>
-      <body suppressHydrationWarning><CartProvider><FavoritesProvider>{children}<CustomerOnboarding /></FavoritesProvider></CartProvider></body>
+      <body suppressHydrationWarning><CartProvider><FavoritesProvider>{children}<Suspense fallback={null}><CustomerOnboarding /></Suspense></FavoritesProvider></CartProvider></body>
     </html>
   );
 }
