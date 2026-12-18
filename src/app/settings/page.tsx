@@ -22,6 +22,10 @@ export default function SettingsPage() {
   const [emailMessage, setEmailMessage] = useState("");
   const [profileError, setProfileError] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -100,6 +104,47 @@ export default function SettingsPage() {
     }
   }
 
+  async function requestAccountDeletion(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (deleteConfirmation !== "DELETE") {
+      setDeleteError("Type DELETE exactly to confirm.");
+      return;
+    }
+    if (!deletePassword) {
+      setDeleteError("Enter your current password to continue.");
+      return;
+    }
+
+    setDeleteBusy(true);
+    setDeleteError("");
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_CRAVIO_API_URL?.replace(/\/+$/, "");
+      if (!apiUrl) throw new Error("Account deletion is temporarily unavailable. Please contact Cravio support.");
+
+      const supabase = createClient();
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error("Your session has expired. Sign in again.");
+
+      const response = await fetch(`${apiUrl}/api/customer/account/delete`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ password: deletePassword, confirmation: deleteConfirmation }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Unable to delete your customer account.");
+
+      await supabase.auth.signOut({ scope: "local" });
+      router.replace(`/account-deleted?vendor=${result.vendor_access_preserved ? "preserved" : "removed"}`);
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : "Unable to delete your account. Please try again.");
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-[#fffdfb] px-5 py-10 text-[#1f1f1f]">
       <div className="mx-auto max-w-2xl">
@@ -142,6 +187,30 @@ export default function SettingsPage() {
           <Link href="/privacy" className="inline-flex items-center gap-2"><ShieldCheck size={15}/> Privacy</Link>
           <Link href="/terms" className="inline-flex items-center gap-2"><FileText size={15}/> Terms</Link>
           <Link href="/help" className="inline-flex items-center gap-2"><CircleHelp size={15}/> Help Centre</Link>
+        </section>
+
+        <section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5 sm:p-7">
+          <div className="flex items-center gap-3"><ShieldCheck size={19} className="text-[#ff6b00]"/><div><h2 className="text-sm font-bold">Privacy and data</h2><p className="mt-1 text-xs text-[#938980]">Review how Cravio uses and protects your information.</p></div></div>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href="/privacy" className="rounded-xl border border-[#eae4de] px-4 py-3 text-xs font-bold hover:border-[#ffb17c]">Privacy policy</Link>
+            <Link href="/terms" className="rounded-xl border border-[#eae4de] px-4 py-3 text-xs font-bold hover:border-[#ffb17c]">Terms of service</Link>
+            <Link href="/help" className="rounded-xl border border-[#eae4de] px-4 py-3 text-xs font-bold hover:border-[#ffb17c]">Contact support</Link>
+          </div>
+        </section>
+
+        <section className="mt-4 rounded-2xl border border-red-200 bg-white p-5 sm:p-7">
+          <div><p className="text-[10px] font-extrabold tracking-[1.6px] text-red-600">DANGER ZONE</p><h2 className="mt-2 text-base font-bold text-[#1f1f1f]">Delete customer account</h2><p className="mt-2 text-xs leading-5 text-[#817971]">This permanently removes your customer profile, favourites and identity-verification records. Orders and payment records required for financial reconciliation may be retained with identifying customer details removed. Active orders or unresolved payments must be settled first.</p></div>
+          <div className="mt-4 rounded-xl bg-[#fff8f5] p-4 text-xs leading-5 text-[#76584a]">If this login also belongs to an approved Cravio vendor, your vendor account and vendor login will remain. Only your customer account data will be removed. You will be signed out and can sign in again through the vendor portal.</div>
+          <form onSubmit={requestAccountDeletion} className="mt-5 space-y-4">
+            <label className="block text-xs font-bold">Current password
+              <input type="password" required autoComplete="current-password" value={deletePassword} onChange={e=>setDeletePassword(e.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#eae4de] px-3 text-sm font-normal outline-none focus:border-red-400"/>
+            </label>
+            <label className="block text-xs font-bold">Type DELETE to confirm
+              <input required value={deleteConfirmation} onChange={e=>setDeleteConfirmation(e.target.value)} placeholder="DELETE" autoComplete="off" className="mt-2 h-12 w-full rounded-xl border border-[#eae4de] px-3 text-sm font-normal outline-none focus:border-red-400"/>
+            </label>
+            {deleteError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-xs text-red-700">{deleteError}</p>}
+            <button type="submit" disabled={deleteBusy || deleteConfirmation !== "DELETE" || !deletePassword} className="rounded-xl bg-red-600 px-5 py-3 text-xs font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">{deleteBusy ? "Deleting customer account..." : "Permanently delete customer account"}</button>
+          </form>
         </section>
       </div>
     </main>
