@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, MapPin, Package, ShieldCheck, ShoppingBag, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-const steps = [
+const steps: Array<{ title: string; icon: LucideIcon; body: string; tip: string }> = [
   {
     title: "Find food on your campus",
     icon: MapPin,
