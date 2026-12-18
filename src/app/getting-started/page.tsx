@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import CustomerOnboarding from "@/components/customer-onboarding";
 
 export const metadata = {
@@ -15,7 +16,7 @@ export default function GettingStartedPage() {
         <h1 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-4xl font-bold tracking-tight">Getting started with Cravio</h1>
         <p className="mt-3 text-sm leading-7 text-[#817971]">Walk through the basics of finding a vendor, ordering, verifying your account and collecting your meal.</p>
         <div className="mt-8 rounded-2xl border border-[#eee9e5] bg-white p-5">
-          <CustomerOnboarding alwaysOpen />
+          <Suspense fallback={null}><CustomerOnboarding alwaysOpen /></Suspense>
         </div>
       </div>
     </main>
