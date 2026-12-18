@@ -4,6 +4,7 @@ import "./globals.css";
 import "./cravio-loader.css";
 import { CartProvider } from "@/components/cart-provider";
 import { FavoritesProvider } from "@/components/favorites-provider";
+import CustomerOnboarding from "@/components/customer-onboarding";
 
 const spaceGrotesk = Space_Grotesk({ variable: "--font-space-grotesk", subsets: ["latin"] });
 const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"] });
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${spaceGrotesk.variable} ${dmSans.variable}`} suppressHydrationWarning>
-      <body suppressHydrationWarning><CartProvider><FavoritesProvider>{children}</FavoritesProvider></CartProvider></body>
+      <body suppressHydrationWarning><CartProvider><FavoritesProvider>{children}<CustomerOnboarding /></FavoritesProvider></CartProvider></body>
     </html>
   );
 }
