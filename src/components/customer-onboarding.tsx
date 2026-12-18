@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, MapPin, Package, ShieldCheck, ShoppingBag, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 const steps: Array<{ title: string; icon: LucideIcon; body: string; tip: string }> = [
   {
@@ -65,7 +66,7 @@ export default function CustomerOnboarding({ alwaysOpen = false }: { alwaysOpen?
       if (!window.localStorage.getItem(key)) setVisible(true);
     };
     void check();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
       if (!active) return;
       const user = session?.user;
       if (!user) {
