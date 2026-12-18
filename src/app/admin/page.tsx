@@ -12,7 +12,7 @@ const cards=[["Orders today","orders_today",ClipboardList],["Orders this week","
 export default async function AdminDashboard({searchParams}:{searchParams:Promise<{range?:string}>}){
  await connection();
  const query=await searchParams;const range=query.range||'30d';const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/admin/login");
- const {data:profile}=await supabase.from("admin_profiles").select("full_name,role,status").eq("user_id",user.id).maybeSingle();if(!profile||profile.status!=="active")redirect("/admin/login");
+ const {data:profile}=await supabase.from("admin_profiles").select("full_name,role,status").eq("user_id",user.id).maybeSingle();if(!profile||profile.status!=="active"||profile.role!=="super_admin")redirect("/admin/login");
  const {data:{session}}=await supabase.auth.getSession();let payload:any=null;
  try{const res=await fetch(apiBase+"/api/admin/dashboard?range="+range,{headers:{Authorization:"Bearer "+session?.access_token},cache:"no-store"});if(res.ok)payload=await res.json();}catch{}
  const stats=payload?.stats||{};const series=payload?.series||[];const maxOrders=Math.max(1,...series.map((d:any)=>d.orders));const maxRevenue=Math.max(1,...series.map((d:any)=>d.revenue_kobo));const name=profile.full_name||user.user_metadata?.full_name||user.email?.split("@")[0]||"Admin";
