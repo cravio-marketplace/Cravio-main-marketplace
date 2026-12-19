@@ -8,10 +8,11 @@ import { FavoriteButton } from "@/components/favorite-button";
 import { useCampusCatalog } from "@/lib/catalog";
 import { ArrowLeft, ArrowRight, Clock3, MapPin, Plus, Search, Star, Store } from "lucide-react";
 
+const displayCategory=(value:string|null|undefined)=>value&&value.trim().toUpperCase()!=="CREATE_NEW"?value:"Meals";
 const money=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",minimumFractionDigits:0,maximumFractionDigits:2}).format(n/100);
 
 export default function VendorStorefront(){
- const params=useParams<{slug:string}>(); const {vendors:liveVendors,menu:liveMenu,loading:catalogLoading}=useCampusCatalog(); const liveVendor=liveVendors.find(v=>v.slug===params.slug); const vendor=liveVendor?{slug:liveVendor.slug,name:liveVendor.name,type:liveVendor.description||"Campus vendor",rating:"New",time:"Pickup",cover:liveVendor.cover_url||liveVendor.logo_url||"",description:liveVendor.description||"Campus vendor",menu:liveMenu.filter(m=>m.vendor_id===liveVendor.id).map(m=>({name:m.name,description:m.category||"Freshly prepared",price:m.price,category:m.category||"Meals",image:m.image_url||liveVendor.cover_url||liveVendor.logo_url||"",id:String(m.id),menuItemId:String(m.id),vendorId:liveVendor.id}))}:null;
+ const params=useParams<{slug:string}>(); const {vendors:liveVendors,menu:liveMenu,loading:catalogLoading}=useCampusCatalog(); const liveVendor=liveVendors.find(v=>v.slug===params.slug); const vendor=liveVendor?{slug:liveVendor.slug,name:liveVendor.name,type:liveVendor.description||"Campus vendor",rating:"New",time:"Pickup",cover:liveVendor.cover_url||liveVendor.logo_url||"",description:liveVendor.description||"Campus vendor",menu:liveMenu.filter(m=>m.vendor_id===liveVendor.id).map(m=>({name:m.name,description:m.category||"Freshly prepared",price:m.price,category:displayCategory(m.category),image:m.image_url||liveVendor.cover_url||liveVendor.logo_url||"",id:String(m.id),menuItemId:String(m.id),vendorId:liveVendor.id}))}:null;
  const [term,setTerm]=useState(""); const [category,setCategory]=useState("All"); const {addItem,itemCount}=useCart(); const [notice,setNotice]=useState("");
  const categories=useMemo(()=>["All",...Array.from(new Set(vendor?.menu.map(m=>m.category)??[]))],[vendor]);
  const items=useMemo(()=>vendor?.menu.filter(m=>(category==="All"||m.category===category)&&m.name.toLowerCase().includes(term.toLowerCase()))??[],[vendor,category,term]);
