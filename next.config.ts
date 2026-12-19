@@ -7,8 +7,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   async rewrites() {
     return [
-      { source: "/vendor/assets/:path*", destination: `${vendorOrigin}/assets/:path*` },
-      { source: "/vendor/brand/:path*", destination: `${vendorOrigin}/brand/:path*` },
+      // The vendor Vite app keeps root-relative static assets. Proxy those
+      // assets from the vendor deployment while exposing its routes at /vendor.
+      { source: "/assets/:path*", destination: `${vendorOrigin}/assets/:path*` },
+      { source: "/vendor", destination: `${vendorOrigin}/index.html` },
       { source: "/vendor/:path*", destination: `${vendorOrigin}/index.html` },
     ];
   },
