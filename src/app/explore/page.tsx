@@ -7,12 +7,13 @@ import { FavoriteButton } from "@/components/favorite-button";
 import { useCampusCatalog } from "@/lib/catalog";
 
 const categories=["All","Rice & meals","Fast food","Snacks","Drinks","Breakfast","Desserts"];
+const displayCategory=(value:string|null|undefined)=>value&&value.trim().toUpperCase()!=="CREATE_NEW"?value:"Meals";
 const naira=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",minimumFractionDigits:0,maximumFractionDigits:2}).format(n/100);
 
 export default function ExplorePage(){
  const {vendors:liveVendors,menu:liveMenu,loading:catalogLoading,error:catalogError}=useCampusCatalog();
  const vendors=liveVendors.map(v=>({slug:v.slug,name:v.name,type:v.description||"Campus vendor",rating:v.ratingAverage,ratingCount:v.ratingCount,time:"Pickup",status:v.status==="open"?"Open":"Closed",category:"All",image:v.cover_url||v.logo_url||"",featured:v.featured,featuredPriority:v.featuredPriority}));
- const meals=liveMenu.filter(m=>liveVendors.some(v=>v.id===m.vendor_id)).map(m=>{const v=liveVendors.find(v=>v.id===m.vendor_id)!;return {id:m.id,name:m.name,vendor:v.name,slug:v.slug,price:m.price,category:m.category||"Meals",image:m.image_url||v.cover_url||v.logo_url||""}});
+ const meals=liveMenu.filter(m=>liveVendors.some(v=>v.id===m.vendor_id)).map(m=>{const v=liveVendors.find(v=>v.id===m.vendor_id)!;return {id:m.id,name:m.name,vendor:v.name,slug:v.slug,price:m.price,category:displayCategory(m.category),image:m.image_url||v.cover_url||v.logo_url||""}});
  const [term,setTerm]=useState(""); const [category,setCategory]=useState("All"); const [tab,setTab]=useState<"all"|"vendors"|"meals">("all"); const [sort,setSort]=useState("recommended");
  const visibleVendors=useMemo(()=>vendors.filter(v=>(category==="All"||v.category===category)&&(`${v.name} ${v.type}`.toLowerCase().includes(term.toLowerCase()))).sort((a,b)=>sort==="recommended"?((b.featuredPriority??-1)-(a.featuredPriority??-1))||((b.rating??-1)-(a.rating??-1))||(b.ratingCount-a.ratingCount)||a.name.localeCompare(b.name):sort==="rating"?((b.rating??-1)-(a.rating??-1))||(b.ratingCount-a.ratingCount)||a.name.localeCompare(b.name):a.name.localeCompare(b.name)),[vendors,term,category,sort]);
  const visibleMeals=useMemo(()=>meals.filter(m=>(category==="All"||m.category===category)&&(`${m.name} ${m.vendor}`.toLowerCase().includes(term.toLowerCase()))),[meals,term,category]);
