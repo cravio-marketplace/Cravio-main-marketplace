@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Clock3, MapPin, Smartphone, Store, Utensils } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Smartphone, Store, Utensils } from "lucide-react";
 import InstallAppButton from "@/components/install-app-button";
+import LandingHeroInteraction from "@/components/landing-hero-interaction";
 
 const steps = [
   { number: "01", title: "Find your next favourite", body: "See what is cooking around your campus, all in one place." },
@@ -38,13 +39,7 @@ export default function Home() {
             </div>
             <div className="landing-proof"><span className="proof-mark"><Check size={15}/></span><span>Made for campus routines, built around pickup.</span></div>
           </div>
-          <div className="landing-hero-art" aria-label="Cravio campus food illustration">
-            <div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/>
-            <div className="art-ticket"><span className="ticket-label">YOUR BREAK, RECLAIMED</span><div className="ticket-food"><span className="food-sun">✳</span><span className="food-name">GOOD<br/>FOOD.</span></div><div className="ticket-rule"/><div className="ticket-bottom"><span>ORDER AHEAD</span><span>ENJOY MORE</span></div></div>
-            <div className="art-sticker sticker-pickup"><Clock3 size={15}/><span>Ready when you are</span></div>
-            <div className="art-sticker sticker-campus"><MapPin size={15}/><span>Made for campus</span></div>
-            <span className="art-spark spark-a">✳</span><span className="art-spark spark-b">✳</span>
-          </div>
+          <LandingHeroInteraction />
         </div>
         <div className="landing-marquee"><span>FIND YOUR FOOD</span><i>✳</i><span>SKIP THE QUEUE</span><i>✳</i><span>MAKE YOUR BREAK COUNT</span><i>✳</i><span>FIND YOUR FOOD</span></div>
       </section>
@@ -53,13 +48,13 @@ export default function Home() {
         <div className="landing-section-intro"><span className="landing-kicker">WELCOME TO CRAVIO</span><h2>Good to have you here.<br/><em>What brings you in?</em></h2><p>Choose your space and we’ll take you straight where you need to go.</p></div>
         <div className="landing-role-grid">
           <article className="role-card role-customer">
-            <div className="role-card-top"><span className="role-icon"><Utensils size={22}/></span><span className="role-number">01 / CUSTOMER</span></div>
+            <div className="role-card-top"><span className="role-icon"><Utensils size={22}/></span><span className="role-number">01 / CUSTOMER</span><img src="/brand/cravio-icon.png" alt="" width={25} height={25} style={{objectFit:"contain",opacity:.8}} /></div>
             <div className="role-card-content"><h3>Here for the food?</h3><p>Find meals from campus vendors, order ahead, and pick up when it suits your day.</p><ul><li><Check size={15}/> Discover campus menus</li><li><Check size={15}/> Order for pickup</li><li><Check size={15}/> Keep your break moving</li></ul></div>
             <div className="role-card-actions"><Link href="/login" className="role-button role-button-dark">Sign in as a student / staff <ArrowRight size={17}/></Link><Link href="/signup" className="role-text-link">New to Cravio? Create a customer account <ArrowUpRight size={15}/></Link></div>
             <span className="role-card-decoration">yum.</span>
           </article>
           <article className="role-card role-vendor">
-            <div className="role-card-top"><span className="role-icon"><Store size={22}/></span><span className="role-number">02 / VENDOR</span></div>
+            <div className="role-card-top"><span className="role-icon"><Store size={22}/></span><span className="role-number">02 / VENDOR</span><img src="/brand/cravio-icon.png" alt="" width={25} height={25} style={{objectFit:"contain",opacity:.8}} /></div>
             <div className="role-card-content"><h3>Here to serve up?</h3><p>Manage your menu, receive campus orders, and keep your business moving.</p><ul><li><Check size={15}/> Manage your food and drinks</li><li><Check size={15}/> Receive and track orders</li><li><Check size={15}/> Reach more campus customers</li></ul></div>
             <div className="role-card-actions"><a href="/vendor/login" className="role-button role-button-orange">Sign in as a vendor <ArrowRight size={17}/></a><a href="/vendor/signup" className="role-text-link">Want to join as a vendor? Apply here <ArrowUpRight size={15}/></a></div>
             <span className="role-card-decoration vendor-decoration">serve.</span>
@@ -74,7 +69,7 @@ export default function Home() {
       </section>
 
       <section className="landing-campus-section" id="for-campus">
-        <div className="campus-panel"><div className="campus-panel-copy"><span className="landing-kicker">BUILT AROUND REAL CAMPUS LIFE</span><h2>From lecture break<br/>to last-minute cravings.</h2><p>Cravio brings students, staff, and campus food vendors into one simple pickup experience. Less friction for everyone. More time for what matters.</p><Link href="/explore" className="campus-link">Explore the marketplace <ArrowUpRight size={17}/></Link></div><div className="campus-panel-art"><div className="campus-ring"/><div className="campus-stamp"><span>CRAVIO</span><strong>GOOD<br/>FOOD<br/>ON THE<br/>GO.</strong><small>MADE FOR CAMPUS</small></div><span className="campus-art-star">✳</span><span className="campus-art-dot"/></div></div>
+        <div className="campus-panel"><div className="campus-panel-copy"><span className="landing-kicker">BUILT AROUND REAL CAMPUS LIFE</span><h2>From lecture break<br/>to last-minute cravings.</h2><p>Cravio brings students, staff, and campus food vendors into one simple pickup experience. Less friction for everyone. More time for what matters.</p><Link href="/explore" className="campus-link">Explore the marketplace <ArrowUpRight size={17}/></Link></div><div className="campus-panel-art"><div className="campus-ring"/><div className="campus-stamp"><img src="/brand/logo-primary.png" alt="Cravio" width={132} height={44} style={{width:132,height:"auto",objectFit:"contain"}}/><strong>GOOD<br/>FOOD<br/>ON THE<br/>GO.</strong><small>MADE FOR CAMPUS</small></div><span className="campus-art-star">✳</span><span className="campus-art-dot"/></div></div>
       </section>
 
       <section className="landing-install-section" id="install">
@@ -83,7 +78,7 @@ export default function Home() {
         <InstallAppButton />
       </section>
 
-      <footer className="landing-footer"><div className="landing-footer-top"><Link href="/" className="landing-logo"><img src="/brand/logo-primary.png" alt="Cravio"/></Link><p>Campus food, without the fuss.</p><div className="landing-footer-links"><Link href="/explore">Explore</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href="mailto:craviomarketplace@gmail.com">Contact</a></div></div><div className="landing-footer-bottom"><span>© 2026 Cravio. Made for campus.</span><span>Good food. Better breaks.</span></div></footer>
+      <footer className="landing-footer"><div className="landing-footer-top"><Link href="/" className="landing-logo"><img src="/brand/logo-with-tagline.png" alt="Cravio, campus food made easy"/></Link><p>Campus food, without the fuss.</p><div className="landing-footer-links"><Link href="/explore">Explore</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href="mailto:craviomarketplace@gmail.com">Contact</a></div></div><div className="landing-footer-bottom"><span>© 2026 Cravio. Made for campus.</span><span>Good food. Better breaks.</span></div></footer>
     </main>
   );
 }

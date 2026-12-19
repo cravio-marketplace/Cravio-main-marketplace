@@ -1,0 +1,30 @@
+.art{height:470px;position:relative;display:grid;place-items:center;isolation:isolate}
+.orbit{position:absolute;border:1px solid #f2c7a4;border-radius:50%;transform:rotate(-22deg);pointer-events:none}
+.orbitOne{width:390px;height:310px;animation:orbitFloat 9s ease-in-out infinite}
+.orbitTwo{width:460px;height:365px;border-style:dashed;opacity:.75;animation:orbitFloat 13s ease-in-out infinite reverse}
+.ticket{position:relative;z-index:2;width:300px;min-height:365px;background:#ff6b00;border-radius:24px;padding:22px 25px;color:#fff;box-shadow:0 24px 60px #a84d1e2b;transform:rotate(4deg);animation:ticketEnter .45s ease both;transition:transform .25s,box-shadow .25s}
+.ticket:hover{transform:rotate(1deg) translateY(-7px);box-shadow:0 32px 70px #a84d1e38}
+.ticketTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ticketTop span{font-size:9px;letter-spacing:1.6px;font-weight:850;color:#ffe1c8}
+.ticketTop img{width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 3px 5px #a33d0044)}
+.ticketFood{height:205px;display:flex;align-items:center;position:relative}
+.ticketFood strong{position:relative;z-index:1;font:700 57px/.84 var(--font-space-grotesk),sans-serif;letter-spacing:-4px;text-shadow:4px 5px 0 #d94f00}
+.foodSun{position:absolute;right:0;top:8px;font-size:104px;line-height:1;color:#ffd93d;animation:sunTurn 18s linear infinite}
+.note{min-height:32px;margin:0 0 14px;color:#fff1e7;font-size:11px;line-height:1.5}
+.rule{border-top:1px dashed #ffffff8c}
+.ticketBottom{display:flex;justify-content:space-between;padding-top:13px;font-size:8px;letter-spacing:1px;font-weight:850;color:#ffe1c8}
+.sticker{position:absolute;z-index:3;display:flex;align-items:center;gap:8px;padding:11px 14px;border-radius:12px;background:#fff;box-shadow:0 12px 30px #61331318;font-size:10px;font-weight:750;animation:stickerFloat 5s ease-in-out infinite}
+.pickup{right:-2px;top:75px;color:#277443;transform:rotate(4deg)}
+.campus{left:-4px;bottom:115px;color:#a14e1a;transform:rotate(-5deg);animation-delay:-2.5s}
+.tabs{position:absolute;z-index:4;bottom:0;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:6px;border:1px solid #f0e2d7;border-radius:14px;background:#fff;box-shadow:0 12px 28px #61331312}
+.tabs button{display:flex;align-items:center;gap:7px;border:0;border-radius:9px;padding:9px 12px;background:transparent;color:#766b61;font:700 10px var(--font-dm-sans),sans-serif;cursor:pointer;transition:background .2s,color .2s,transform .2s}
+.tabs button:hover{transform:translateY(-2px);background:#fff4e9}
+.tabs button span{color:#ff6b00;font-size:8px}
+.tabs button.activeTab{background:#1f1f1f;color:#fff}
+@keyframes ticketEnter{from{opacity:0;transform:translateY(14px) rotate(1deg)}to{opacity:1;transform:translateY(0) rotate(4deg)}}
+@keyframes orbitFloat{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@keyframes stickerFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
+@keyframes sunTurn{to{transform:rotate(360deg)}}
+@media(max-width:800px){.art{height:430px;transform:scale(.9);transform-origin:center;margin:-10px -20px}.ticket{width:280px;min-height:345px}.ticketFood{height:190px}.ticketFood strong{font-size:53px}}
+@media(max-width:640px){.art{height:350px;transform:scale(.82);transform-origin:top center;margin:10px 0 -28px}.ticket{width:265px;min-height:330px;padding:20px 22px}.ticketFood{height:180px}.ticketFood strong{font-size:50px}.foodSun{font-size:90px}.orbitOne{width:330px;height:270px}.orbitTwo{width:380px;height:310px}.pickup{right:-22px;top:32px}.campus{left:-23px;bottom:83px}.tabs{bottom:0;white-space:nowrap}.tabs button{padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){.orbitOne,.orbitTwo,.ticket,.sticker,.foodSun{animation:none!important}.ticket,.tabs button{transition:none!important}}
