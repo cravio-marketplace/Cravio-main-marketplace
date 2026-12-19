@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Clock3, MapPin, PackageCheck, Smartphone, Store, Utensils } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Clock3, MapPin, Smartphone, Store, Utensils } from "lucide-react";
 import InstallAppButton from "@/components/install-app-button";
 
 const steps = [
