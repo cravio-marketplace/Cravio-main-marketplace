@@ -83,7 +83,7 @@ export default function Home() {
         <InstallAppButton />
       </section>
 
-      <footer className="landing-footer"><div className="landing-footer-top"><Link href="/" className="landing-logo"><img src="/brand/logo-primary.png" alt="Cravio"/></Link><p>Campus food, without the fuss.</p><div className="landing-footer-links"><Link href="/explore">Explore</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href="mailto:craviomarketplace@gmail.com">Contact</a></div></div><div className="landing-footer-bottom"><span>© {new Date().getFullYear()} Cravio. Made for campus.</span><span>Good food. Better breaks.</span></div></footer>
+      <footer className="landing-footer"><div className="landing-footer-top"><Link href="/" className="landing-logo"><img src="/brand/logo-primary.png" alt="Cravio"/></Link><p>Campus food, without the fuss.</p><div className="landing-footer-links"><Link href="/explore">Explore</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href="mailto:craviomarketplace@gmail.com">Contact</a></div></div><div className="landing-footer-bottom"><span>© 2026 Cravio. Made for campus.</span><span>Good food. Better breaks.</span></div></footer>
     </main>
   );
 }
