@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ShoppingCart, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { LogoutButton } from "@/components/auth/logout-button";
 
 type Props = { active: "home" | "explore" | "favorites" | "profile"; showLogout?: boolean };
@@ -14,14 +15,14 @@ export default function CustomerHeader({ active, showLogout = false }: Props) {
   useEffect(() => {
     const supabase = createClient();
     let alive = true;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
       if (!alive) return;
       setAuthenticated(Boolean(session?.user));
       setReady(true);
     });
-    void supabase.auth.getSession().then(({ data, error }) => {
+    void supabase.auth.getSession().then((result: { data: { session: Session | null }; error: unknown }) => {
       if (!alive) return;
-      setAuthenticated(!error && Boolean(data.session?.user));
+      setAuthenticated(!result.error && Boolean(result.data.session?.user));
       setReady(true);
     }).catch(() => {
       if (alive) { setAuthenticated(false); setReady(true); }
