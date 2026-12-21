@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Heart, Store, Utensils, Trash2 } from "lucide-react";
+import { Heart, Store, Utensils, Trash2 } from "lucide-react";
 import { useFavorites } from "@/components/favorites-provider";
+import CustomerHeader from "@/components/customer-header";
 
 const money = (amount: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount/100);
 
@@ -10,9 +11,8 @@ export default function FavoritesPage() {
   const { items, loading, userId, error, removeFavorite } = useFavorites();
 
   return (
-    <main className="min-h-screen bg-[#fffdfb] px-5 py-9 text-[#1f1f1f] md:py-12">
+    <><CustomerHeader active="favorites"/><main className="min-h-screen bg-[#fffdfb] px-5 py-9 text-[#1f1f1f] md:py-12">
       <div className="mx-auto max-w-5xl">
-        <Link href="/" className="inline-flex items-center gap-2 text-xs font-bold text-[#8b8179]"><ArrowLeft size={14}/> Back to Cravio</Link>
         <div className="mt-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">YOUR PERSONAL SHORTLIST</p>
@@ -70,6 +70,6 @@ export default function FavoritesPage() {
           </section>
         )}
       </div>
-    </main>
+    </main></>
   );
 }
