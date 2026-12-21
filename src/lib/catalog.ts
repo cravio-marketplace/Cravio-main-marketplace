@@ -18,6 +18,7 @@ export type CampusVendor = {
  featuredPriority:number;
  ratingAverage:number|null;
  ratingCount:number;
+ weeklyCompletedOrders:number;
 };
 
 export type CampusMenuVariant = {
@@ -48,6 +49,7 @@ const slugify=(value:string)=>value.toLowerCase().normalize("NFKD").replace(/[^a
 const hasStock=(quantity:number|null|undefined)=>quantity==null||quantity>0;
 type CatalogVendorRow = { id: string; business_name: string | null; description: string | null; address: string | null; logo_url: string | null; cover_url: string | null; is_accepting_orders: boolean; status: string; opening_hours: string | null; verification_status: string };
 type ReviewStat = { vendor_id: string; average_rating: number | string | null; review_count: number | string | null };
+type WeeklyVendorStat = { vendor_id: string; completed_orders: number | string | null };
 type FeaturedPlacement = { vendor_id: string; menu_item_id: number; priority: number | null; expires_at: string | null };
 const isVariantOrderable=(variant:CampusMenuVariant)=>variant.available===true&&hasStock(variant.quantity);
 const isMenuItemOrderable=(item:CampusMenuItem)=>item.available===true&&hasStock(item.quantity)&&(!item.item_variants?.length||item.item_variants.some(isVariantOrderable));
@@ -64,7 +66,7 @@ export function useCampusCatalog(){
 
   async function load(){
    try{
-    const [vr,mr,fr,rr]=await Promise.all([
+    const [vr,mr,fr,rr,wr]=await Promise.all([
      supabase.from("vendors")
       .select("id,business_name,description,address,logo_url,cover_url,is_accepting_orders,status,opening_hours,verification_status")
       .eq("verification_status","accepted")
@@ -79,7 +81,8 @@ export function useCampusCatalog(){
       .select("vendor_id,menu_item_id,priority,expires_at")
       .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
       .order("priority",{ascending:false}),
-     supabase.rpc("get_vendor_review_stats")
+     supabase.rpc("get_vendor_review_stats"),
+     supabase.rpc("get_vendor_weekly_stats")
     ]);
 
     if(vr.error)throw vr.error;
@@ -88,10 +91,13 @@ export function useCampusCatalog(){
     // never prevent the core vendor and menu catalog from rendering.
     if(fr.error)console.warn("[catalog] Featured placements unavailable:",fr.error);
     if(rr.error)console.warn("[catalog] Vendor review aggregates unavailable:",rr.error);
+    if(wr.error)console.warn("[catalog] Weekly vendor stats unavailable:",wr.error);
     if(!active)return;
 
     const reviewRows = (rr.error ? [] : rr.data ?? []) as ReviewStat[];
     const ratingStats=new Map<string,{average:number;count:number}>(reviewRows.map((item: ReviewStat)=>[String(item.vendor_id),{average:Number(item.average_rating),count:Number(item.review_count)}] as [string,{average:number;count:number}]));
+    const weeklyRows = (wr.error ? [] : wr.data ?? []) as WeeklyVendorStat[];
+    const weeklyStats=new Map<string,number>(weeklyRows.map((item)=>[String(item.vendor_id),Number(item.completed_orders||0)]));
     const vendorRows = (vr.data ?? []) as CatalogVendorRow[];
     const eligibleVendors=vendorRows.map((v: CatalogVendorRow)=>({
      ...v,
@@ -100,7 +106,8 @@ export function useCampusCatalog(){
      featured:false,
      featuredPriority:0,
      ratingAverage:ratingStats.get(String(v.id))?.average??null,
-     ratingCount:ratingStats.get(String(v.id))?.count??0
+     ratingCount:ratingStats.get(String(v.id))?.count??0,
+     weeklyCompletedOrders:weeklyStats.get(String(v.id))??0
     })) as CampusVendor[];
     const eligibleVendorIds=new Set(eligibleVendors.map(v=>String(v.id)));
 
