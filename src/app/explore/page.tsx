@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Clock3, Search, SlidersHorizontal, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3, Search, SlidersHorizontal, MapPin, UserRound } from "lucide-react";
 import { FavoriteButton } from "@/components/favorite-button";
 import { useCampusCatalog } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/client";
@@ -17,16 +17,23 @@ export default function ExplorePage(){
  useEffect(()=>{
   const supabase=createClient();
   let active=true;
-  supabase.auth.getSession().then(({data})=>{
-   if(!active)return;
-   setIsAuthenticated(Boolean(data.session?.user));
-   setAuthLoading(false);
-  });
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
    if(!active)return;
    setIsAuthenticated(Boolean(session?.user));
    setAuthLoading(false);
   });
+  void supabase.auth.getSession()
+   .then(({data,error})=>{
+    if(!active)return;
+    if(error)throw error;
+    setIsAuthenticated(Boolean(data.session?.user));
+   })
+   .catch(()=>{
+    if(active)setIsAuthenticated(false);
+   })
+   .finally(()=>{
+    if(active)setAuthLoading(false);
+   });
   return ()=>{active=false;subscription.unsubscribe();};
  },[]);
  const {vendors:liveVendors,menu:liveMenu,loading:catalogLoading,error:catalogError}=useCampusCatalog();
@@ -36,7 +43,7 @@ export default function ExplorePage(){
  const visibleVendors=useMemo(()=>vendors.filter(v=>(category==="All"||v.category===category)&&(`${v.name} ${v.type}`.toLowerCase().includes(term.toLowerCase()))).sort((a,b)=>sort==="recommended"?((b.featuredPriority??-1)-(a.featuredPriority??-1))||((b.rating??-1)-(a.rating??-1))||(b.ratingCount-a.ratingCount)||a.name.localeCompare(b.name):sort==="rating"?((b.rating??-1)-(a.rating??-1))||(b.ratingCount-a.ratingCount)||a.name.localeCompare(b.name):a.name.localeCompare(b.name)),[vendors,term,category,sort]);
  const visibleMeals=useMemo(()=>meals.filter(m=>(category==="All"||m.category===category)&&(`${m.name} ${m.vendor}`.toLowerCase().includes(term.toLowerCase()))),[meals,term,category]);
  return <main className="min-h-screen bg-[#fffdfb] text-[#1f1f1f]">
-  <header className="sticky top-0 z-20 border-b border-[#eee9e5] bg-white/95 backdrop-blur"><div className="mx-auto flex min-h-[68px] max-w-[1180px] items-center justify-between gap-3 px-5 py-3 md:px-8"><Link href="/explore" aria-label="Cravio customer home" className="shrink-0 font-[family-name:var(--font-space-grotesk)] text-[27px] font-bold tracking-[-1.7px]">cravio<span className="text-[#ff6b00]">.</span></Link><nav className="hidden gap-8 text-sm font-semibold text-[#777] sm:flex"><Link href="/explore" className="text-[#ff6b00]" aria-current="page">Explore</Link><Link href="/favorites">Favorites</Link></nav><div className="flex shrink-0 items-center gap-2"><Link href="/cart" className="rounded-xl border border-[#eee7e1] px-3 py-2 text-xs font-bold sm:px-4 sm:text-sm">Cart</Link>{!authLoading&&!isAuthenticated&&<><Link href="/login?redirectTo=%2Fexplore" className="rounded-xl border border-[#eee7e1] px-3 py-2 text-xs font-bold text-[#5f5750] hover:border-[#ffb17f] sm:px-4 sm:text-sm">Log in</Link><Link href="/signup" className="rounded-xl bg-[#ff6b00] px-3 py-2 text-xs font-bold text-white hover:bg-[#e85f00] sm:px-4 sm:text-sm">Sign up</Link></>}{!authLoading&&isAuthenticated&&<Link href="/profile" className="rounded-xl bg-[#fff1e7] px-3 py-2 text-xs font-bold text-[#b4510b] sm:px-4 sm:text-sm">My account</Link>}</div></div></header>
+  <header className="sticky top-0 z-20 border-b border-[#eee9e5] bg-white/95 backdrop-blur"><div className="mx-auto flex min-h-[68px] max-w-[1180px] items-center justify-between gap-3 px-5 py-3 md:px-8"><Link href="/explore" aria-label="Cravio customer home" className="shrink-0 font-[family-name:var(--font-space-grotesk)] text-[27px] font-bold tracking-[-1.7px]">cravio<span className="text-[#ff6b00]">.</span></Link><nav className="hidden gap-8 text-sm font-semibold text-[#777] sm:flex"><Link href="/explore" className="text-[#ff6b00]" aria-current="page">Explore</Link><Link href="/favorites">Favorites</Link></nav><div className="flex shrink-0 items-center gap-2"><Link href="/cart" className="rounded-xl border border-[#eee7e1] px-3 py-2 text-xs font-bold sm:px-4 sm:text-sm">Cart</Link>{!authLoading&&!isAuthenticated&&<><Link href="/login?redirectTo=%2Fexplore" className="rounded-xl border border-[#eee7e1] px-3 py-2 text-xs font-bold text-[#5f5750] hover:border-[#ffb17f] sm:px-4 sm:text-sm">Log in</Link><Link href="/signup" className="rounded-xl bg-[#ff6b00] px-3 py-2 text-xs font-bold text-white hover:bg-[#e85f00] sm:px-4 sm:text-sm">Sign up</Link></>}{!authLoading&&isAuthenticated&&<Link href="/profile" aria-label="Open your profile" className="inline-flex items-center gap-2 rounded-xl bg-[#fff1e7] px-3 py-2 text-xs font-bold text-[#b4510b] sm:px-4 sm:text-sm"><UserRound size={15}/> Profile</Link>}</div></div></header>
   <div className="mx-auto max-w-[1180px] px-5 pb-20 pt-9 md:px-8 md:pt-14">{catalogError&&<p className="mb-4 rounded-xl bg-red-50 p-3 text-xs text-red-700">Catalog connection: {catalogError}</p>}{catalogLoading&&<p className="mb-4 text-xs text-[#8d837b]">Loading live campus listings…</p>}{!catalogLoading&&!catalogError&&liveVendors.length===0&&<p className="mb-4 rounded-xl border border-[#eee9e5] bg-white p-4 text-xs text-[#817971]">No verified campus vendors are available right now. Please check back soon.</p>}
    {!authLoading&&!isAuthenticated&&<Link href="/" className="mb-6 inline-flex items-center gap-2 text-xs font-semibold text-[#8b8179]"><ArrowLeft size={14}/> Back home</Link>}
    <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end"><div><p className="text-[10px] font-extrabold tracking-[2px] text-[#b27a53]">YOUR CAMPUS FOOD GUIDE</p><h1 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-4xl font-bold tracking-[-2px] md:text-5xl">Find your next <span className="text-[#ff6b00]">favourite.</span></h1><p className="mt-3 max-w-lg text-sm leading-6 text-[#817972]">Explore campus vendors, browse their menus, and find something worth stepping out for.</p></div><div className="flex items-center gap-2 self-start rounded-full bg-[#fff3e9] px-3 py-2 text-xs font-bold text-[#a95a22] md:self-auto"><MapPin size={14}/> MIU Campus</div></div>
