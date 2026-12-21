@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ArrowRight, ArrowUpRight, Check, Smartphone, Store, Utensils } from "lucide-react";
 import InstallAppButton from "@/components/install-app-button";
 import LandingHeroInteraction from "@/components/landing-hero-interaction";
+import CustomerHome from "@/components/customer-home";
 
 const steps = [
   { number: "01", title: "Find your next favourite", body: "See what is cooking around your campus, all in one place." },
@@ -20,7 +21,7 @@ export default async function Home() {
     const accountType = String(user.user_metadata?.account_type || "").toLowerCase();
     if (accountType === "vendor") redirect("/vendor/dashboard");
     if (accountType === "admin" || accountType === "super_admin") redirect("/admin");
-    redirect("/explore");
+    return <CustomerHome displayName={String(user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split("@")[0] || "there")} />;
   }
 
   return (
