@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ShoppingCart, UserRound } from "lucide-react";
+import { LogoutButton } from "@/components/auth/logout-button";
 import { createClient } from "@/lib/supabase/client";
 
-type CustomerHeaderProps = { active: "home" | "explore" | "favorites" | "profile" };
+type CustomerHeaderProps = { active: "home" | "explore" | "favorites" | "profile"; showLogout?: boolean };
 
-export default function CustomerHeader({ active }: CustomerHeaderProps) {
+export default function CustomerHeader({ active, showLogout = false }: CustomerHeaderProps) {
   const [authenticated, setAuthenticated] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -54,6 +55,7 @@ export default function CustomerHeader({ active }: CustomerHeaderProps) {
           <Link href="/cart" aria-label="Cart" className="inline-flex items-center gap-2 rounded-xl border border-[#eee7e1] px-3 py-2 text-xs font-bold text-[#5f5750] hover:border-[#ffb17f] sm:px-4 sm:text-sm">
             <ShoppingCart size={15}/><span className="hidden sm:inline">Cart</span>
           </Link>
+          {showLogout && ready && authenticated && <LogoutButton/>}
           {ready && authenticated ? (
             <Link href="/profile" aria-label="Your profile" className="inline-flex items-center gap-2 rounded-xl bg-[#fff1e7] px-3 py-2 text-xs font-bold text-[#b4510b] sm:px-4 sm:text-sm">
               <UserRound size={15}/><span>Profile</span>
