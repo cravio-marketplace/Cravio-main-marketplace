@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createAdminClient } from "@/lib/supabase/admin-client";
 import { CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, XCircle } from "lucide-react";
 
 const API = (process.env.NEXT_PUBLIC_CRAVIO_API_URL || "https://cravio-marketplace-jwlq.onrender.com").replace(/\/$/, "");
@@ -31,7 +31,7 @@ export default function StudentVerificationsAdmin() {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const supabase = createClient();
+      const supabase = createAdminClient();
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Your admin session has expired.");
       const response = await fetch(API + "/api/admin/student-verifications?status=" + filter + "&page=" + page + "&limit=25", {
@@ -51,7 +51,7 @@ export default function StudentVerificationsAdmin() {
   async function openDocument(row: Row) {
     setError("");
     if (!row.document_path) { setError("This student ID document has already been deleted."); return; }
-    const supabase = createClient();
+    const supabase = createAdminClient();
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setError("Your admin session has expired."); return; }
     const response = await fetch(API + "/api/admin/student-verifications/" + row.user_id + "/document", {
@@ -70,7 +70,7 @@ export default function StudentVerificationsAdmin() {
     }
     setBusyId(row.user_id); setError(""); setMessage("");
     try {
-      const supabase = createClient();
+      const supabase = createAdminClient();
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Your admin session has expired.");
       const response = await fetch(API + "/api/admin/student-verifications/" + row.user_id, {
@@ -91,7 +91,7 @@ export default function StudentVerificationsAdmin() {
     if (!window.confirm("Permanently delete this retained student ID file?")) return;
     setBusyId(row.user_id); setError(""); setMessage("");
     try {
-      const supabase = createClient();
+      const supabase = createAdminClient();
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Your admin session has expired.");
       const response = await fetch(API + "/api/admin/student-verifications/" + row.user_id + "/document", {
