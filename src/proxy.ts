@@ -8,8 +8,12 @@ export async function proxy(request: NextRequest) {
   if (!url || !anonKey) return response;
 
   const remember = request.cookies.get("cravio_remember_me")?.value === "1";
+  const isAdminPath = request.nextUrl.pathname === "/admin" || request.nextUrl.pathname.startsWith("/admin/");
   const supabase = createServerClient(url, anonKey, {
-    cookieOptions: { maxAge: remember ? 30 * 24 * 60 * 60 : undefined },
+    cookieOptions: {
+      name: isAdminPath ? "cravio-admin-auth-token" : undefined,
+      maxAge: remember ? 30 * 24 * 60 * 60 : undefined,
+    },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet) {

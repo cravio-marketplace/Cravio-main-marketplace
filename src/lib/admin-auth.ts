@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminServerClient } from "@/lib/supabase/admin-server";
 
 /** Only the designated super-admin account may enter the admin console. */
 export async function requireAdmin() {
-  const supabase = await createClient();
+  const supabase = await createAdminServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
 
