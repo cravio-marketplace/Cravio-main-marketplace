@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 import { ArrowRight, ArrowUpRight, Check, Smartphone, Store, Utensils } from "lucide-react";
 import InstallAppButton from "@/components/install-app-button";
 import LandingHeroInteraction from "@/components/landing-hero-interaction";
@@ -9,7 +12,17 @@ const steps = [
   { number: "03", title: "Pick up. Get on with it.", body: "Collect directly from the vendor. No delivery guesswork, no long queue." },
 ];
 
-export default function Home() {
+export default async function Home() {
+  await connection();
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const accountType = String(user.user_metadata?.account_type || "").toLowerCase();
+    if (accountType === "vendor") redirect("/vendor/dashboard");
+    if (accountType === "admin" || accountType === "super_admin") redirect("/admin");
+    redirect("/explore");
+  }
+
   return (
     <main className="cravio-landing">
       <header className="landing-header">
