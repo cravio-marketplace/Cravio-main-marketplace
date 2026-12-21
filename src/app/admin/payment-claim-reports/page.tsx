@@ -1,0 +1,1 @@
+import AdminResource from "../admin-resource";\nimport { requireAdmin } from "@/lib/admin-auth";\n\nexport default async function Page() {\n  await requireAdmin();\n  return <AdminResource kind="payment-claim-reports" />;\n}\n
