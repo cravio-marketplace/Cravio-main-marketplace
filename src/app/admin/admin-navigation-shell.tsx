@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  ArrowLeft, LayoutDashboard, Store, ClipboardList, Users, Wallet,
+  ArrowLeft, LayoutDashboard, Store, ClipboardList, Users, Wallet, ShieldAlert,
   MessageSquareWarning, ScrollText, Settings, ShieldCheck, UserRound,
   Menu, X, FileCheck2
 } from "lucide-react";
@@ -17,7 +17,7 @@ const links = [
   { label: "Student verification", href: "/admin/student-verifications", Icon: FileCheck2 },
   { label: "Staff verification", href: "/admin/staff-verifications", Icon: FileCheck2 },
   { label: "Settlements", href: "/admin/settlements", Icon: Wallet },
-  { label: "Disputes", href: "/admin/disputes", Icon: MessageSquareWarning },
+  { label: "Disputes", href: "/admin/disputes", Icon: MessageSquareWarning },\n  { label: "Payment claim reports", href: "/admin/payment-claim-reports", Icon: ShieldAlert },
   { label: "Audit log", href: "/admin/audit-logs", Icon: ScrollText },
   { label: "Platform settings", href: "/admin/settings", Icon: Settings },
   { label: "Administrators", href: "/admin/admins", Icon: ShieldCheck },
