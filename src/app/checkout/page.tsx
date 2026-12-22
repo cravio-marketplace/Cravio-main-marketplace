@@ -126,7 +126,7 @@ export default function CheckoutPage(){
    setSubmitError(error instanceof Error?error.message:"Something went wrong while placing your order.");
   }finally{setSubmitting(false);}
  }
- if(items.length===0)return <main className="min-h-screen bg-[#fffdfb] px-5 py-24 pb-28 text-center"><CustomerHeader active="cart"/><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#fff1e7] text-[#ff6b00]"><ShoppingBag size={27}/></div><h1 className="mt-5 font-[family-name:var(--font-space-grotesk)] text-2xl font-bold">Your cart is empty</h1><p className="mt-2 text-sm text-[#8d837b]">Add something delicious before checking out.</p><Link href="/explore" className="mt-6 inline-flex rounded-xl bg-[#ff6b00] px-5 py-3 text-xs font-bold text-white">Explore food</Link></main>;
+ if(items.length===0)return <><CustomerHeader active="cart"/><main className="min-h-screen bg-[#fffdfb] px-5 py-24 pb-28 text-center"><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#fff1e7] text-[#ff6b00]"><ShoppingBag size={27}/></div><h1 className="mt-5 font-[family-name:var(--font-space-grotesk)] text-2xl font-bold">Your cart is empty</h1><p className="mt-2 text-sm text-[#8d837b]">Add something delicious before checking out.</p><Link href="/explore" className="mt-6 inline-flex rounded-xl bg-[#ff6b00] px-5 py-3 text-xs font-bold text-white">Explore food</Link></main></>;
  return <main className="min-h-screen bg-[#fffdfb] text-[#1f1f1f]">
   <CustomerHeader active="cart"/>
   <div className="mx-auto max-w-[1080px] px-5 pb-28 pt-8 md:px-8 md:pt-12"><BackButton fallback="/cart">Back to cart</BackButton>
