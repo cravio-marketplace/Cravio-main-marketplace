@@ -3,7 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export type CartCustomization = { groupId: string; optionId: string; quantity: number; groupName: string; optionName: string; unitPrice: number };\n\nexport type CartItem = {
+export type CartCustomization = { groupId: string; optionId: string; quantity: number; groupName: string; optionName: string; unitPrice: number };
+
+export type CartItem = {
   id: string;
   name: string;
   vendorSlug: string;
@@ -11,6 +13,8 @@ export type CartCustomization = { groupId: string; optionId: string; quantity: n
   menuItemId?: string;
   vendorName: string;
   price: number;
+  basePrice?: number;
+  customizations?: CartCustomization[];
   image: string;
   quantity: number;
   specialInstructions?: string;
@@ -109,7 +113,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return [{
           ...item,
           name: live.name || item.name,
-          price: live.price,
+          basePrice: live.price,
+          price: live.price + (item.customizations || []).reduce((sum, option) => sum + option.unitPrice * option.quantity, 0),
           image: live.image_url || item.image,
         }];
       }));
