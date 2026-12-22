@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
+const CUSTOMER_AUTH_COOKIE = "cravio-customer-auth-token";
+
 export async function createClient() {
   const cookieStore = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -9,7 +11,11 @@ export async function createClient() {
 
   const remember = cookieStore.get("cravio_remember_me")?.value === "1";
   return createServerClient(url, anonKey, {
-    cookieOptions: { maxAge: remember ? 30 * 24 * 60 * 60 : undefined },
+    auth: { storageKey: CUSTOMER_AUTH_COOKIE },
+    cookieOptions: {
+      name: CUSTOMER_AUTH_COOKIE,
+      maxAge: remember ? 30 * 24 * 60 * 60 : undefined,
+    },
     cookies: {
       getAll() { return cookieStore.getAll(); },
       setAll(cookiesToSet) {
