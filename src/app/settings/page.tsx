@@ -148,7 +148,9 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#fffdfb] px-5 py-10 pb-28 text-[#1f1f1f]"><CustomerHeader active="profile"/>
+    <>
+      <CustomerHeader active="profile"/>
+      <main className="min-h-screen bg-[#fffdfb] px-5 py-10 pb-28 text-[#1f1f1f]">
       <div className="mx-auto max-w-2xl">
         <BackButton fallback="/profile">Back to profile</BackButton>
         <p className="mt-7 text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">ACCOUNT PREFERENCES</p>
@@ -215,6 +217,7 @@ export default function SettingsPage() {
           </form>
         </section>
       </div>
-    </main>
+      </main>
+    </>
   );
 }
