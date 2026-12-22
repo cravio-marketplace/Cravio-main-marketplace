@@ -85,7 +85,7 @@ export default function CheckoutPage(){
     headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},
     body:JSON.stringify({
      vendor_id:vendorId,
-     items:items.map(item=>({menu_item_id:item.menuItemId,quantity:item.quantity,special_instructions:(item.specialInstructions||"").trim()})),
+     items:items.map(item=>({menu_item_id:item.menuItemId,quantity:item.quantity,special_instructions:(item.specialInstructions||"").trim(),customizations:(item.customizations||[]).map(option=>({group_id:option.groupId,option_id:option.optionId,quantity:option.quantity}))})),
      student_name:fullName.trim(),
      student_phone:phone.trim(),
      pickup_point:pickupPoint.trim(),
