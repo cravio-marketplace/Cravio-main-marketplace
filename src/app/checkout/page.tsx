@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowLeft, CheckCircle2, Clock3, MapPin, ShieldCheck, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
+import CustomerHeader from "@/components/customer-header";
 
 const money=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",minimumFractionDigits:0,maximumFractionDigits:2}).format(n/100);
 
@@ -124,10 +125,10 @@ export default function CheckoutPage(){
    setSubmitError(error instanceof Error?error.message:"Something went wrong while placing your order.");
   }finally{setSubmitting(false);}
  }
- if(items.length===0)return <main className="min-h-screen bg-[#fffdfb] px-5 py-24 text-center"><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#fff1e7] text-[#ff6b00]"><ShoppingBag size={27}/></div><h1 className="mt-5 font-[family-name:var(--font-space-grotesk)] text-2xl font-bold">Your cart is empty</h1><p className="mt-2 text-sm text-[#8d837b]">Add something delicious before checking out.</p><Link href="/explore" className="mt-6 inline-flex rounded-xl bg-[#ff6b00] px-5 py-3 text-xs font-bold text-white">Explore food</Link></main>;
+ if(items.length===0)return <main className="min-h-screen bg-[#fffdfb] px-5 py-24 pb-28 text-center"><CustomerHeader active="cart"/><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#fff1e7] text-[#ff6b00]"><ShoppingBag size={27}/></div><h1 className="mt-5 font-[family-name:var(--font-space-grotesk)] text-2xl font-bold">Your cart is empty</h1><p className="mt-2 text-sm text-[#8d837b]">Add something delicious before checking out.</p><Link href="/explore" className="mt-6 inline-flex rounded-xl bg-[#ff6b00] px-5 py-3 text-xs font-bold text-white">Explore food</Link></main>;
  return <main className="min-h-screen bg-[#fffdfb] text-[#1f1f1f]">
-  <header className="border-b border-[#eee9e5] bg-white"><div className="mx-auto flex h-[66px] max-w-[1080px] items-center justify-between px-5 md:px-8"><Link href="/" className="font-[family-name:var(--font-space-grotesk)] text-[27px] font-bold tracking-[-1.7px]">cravio<span className="text-[#ff6b00]">.</span></Link><span className="flex items-center gap-1.5 text-[11px] font-bold text-[#827970]"><ShieldCheck size={15} className="text-[#43824b]"/> Secure checkout</span></div></header>
-  <div className="mx-auto max-w-[1080px] px-5 pb-20 pt-8 md:px-8 md:pt-12"><Link href="/cart" className="inline-flex items-center gap-2 text-xs font-bold text-[#8b8179]"><ArrowLeft size={14}/> Back to cart</Link>
+  <CustomerHeader active="cart"/>
+  <div className="mx-auto max-w-[1080px] px-5 pb-28 pt-8 md:px-8 md:pt-12"><Link href="/cart" className="inline-flex items-center gap-2 text-xs font-bold text-[#8b8179]"><ArrowLeft size={14}/> Back to cart</Link>
    <div className="mt-5"><p className="text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">ALMOST THERE</p><h1 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-4xl font-bold tracking-[-2px]">Checkout<span className="text-[#ff6b00]">.</span></h1><p className="mt-2 text-sm text-[#898078]">Confirm your pickup details and how you’d like to pay.</p></div>
    <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_350px]"><section className="space-y-5">
     <div className="rounded-2xl border border-[#eee9e5] bg-white p-5 sm:p-6"><div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#fff1e7] text-[#ff6b00]"><MapPin size={17}/></span><div><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Pickup details</h2><p className="text-[11px] text-[#938980]">Where should you meet the vendor?</p></div></div>
