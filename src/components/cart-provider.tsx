@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export type CartItem = {
+export type CartCustomization = { groupId: string; optionId: string; quantity: number; groupName: string; optionName: string; unitPrice: number };\n\nexport type CartItem = {
   id: string;
   name: string;
   vendorSlug: string;
