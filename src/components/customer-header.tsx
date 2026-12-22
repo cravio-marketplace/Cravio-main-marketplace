@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { LogoutButton } from "@/components/auth/logout-button";
 
-type Props = { active: "home" | "explore" | "favorites" | "profile"; showLogout?: boolean };
+type Props = { active: "home" | "explore" | "favorites" | "profile" | "cart"; showLogout?: boolean };
 type NotificationItem = {
   id: string;
   event_type: string;
