@@ -11,7 +11,7 @@ const money=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency
 
 export default function CheckoutPage(){
  const router=useRouter();
- const {items,vendorName,itemCount,subtotal,clearCart}=useCart();
+ const {items,vendorName,itemCount,subtotal,clearCart}=useCart();\n const hasUnavailableCustomizations=items.some(item=>item.customizations?.some(option=>option.available===false));
  const [fullName,setFullName]=useState(""); const [phone,setPhone]=useState(""); const [pickupPoint,setPickupPoint]=useState(""); const [extraInfo,setExtraInfo]=useState(""); const [payment,setPayment]=useState("cash"); const [errors,setErrors]=useState<string[]>([]); const [submitting,setSubmitting]=useState(false); const [submitError,setSubmitError]=useState(""); const [requestId,setRequestId]=useState<string|null>(null); const [serviceFee,setServiceFee]=useState<number|null>(null); const [firstOrder,setFirstOrder]=useState(false); const [feeLoading,setFeeLoading]=useState(true); const [verificationStatus,setVerificationStatus]=useState<string|null>(null); const [verificationPath,setVerificationPath]=useState("/verify-student"); const [verificationKind,setVerificationKind]=useState("student"); const [verificationLoading,setVerificationLoading]=useState(true); const [verificationError,setVerificationError]=useState("");
  useEffect(()=>{
   let active=true;
@@ -65,7 +65,7 @@ export default function CheckoutPage(){
  };
  async function placeOrder(){
   if(verificationStatus!=="approved"){setSubmitError("Approved student or staff verification is required before placing an order.");return;}
-  if(!validate()||submitting)return;
+  if(hasUnavailableCustomizations){setSubmitError("One or more selected extras are no longer available. Return to your cart and update that meal.");return;}\n  if(!validate()||submitting)return;
   setSubmitError("");
   const vendorId=items[0]?.vendorId;
   if(!vendorId||items.some(item=>!item.menuItemId)){
