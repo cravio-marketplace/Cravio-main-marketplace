@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { CheckCircle2, Clock3, MapPin, PackageCheck, ShieldCheck, Star, XCircle } from "lucide-react";
+import { Clock3, MapPin, ShieldCheck, Star, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useCart } from "@/components/cart-provider";
 import BackButton from "@/components/back-button";
