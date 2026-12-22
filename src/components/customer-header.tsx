@@ -121,7 +121,7 @@ export default function CustomerHeader({ active, showLogout = false }: Props) {
   const closePanels = () => { setNotificationsOpen(false); setMoreOpen(false); };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#eee9e5] bg-white/95 backdrop-blur">
+    <header className="no-print sticky top-0 z-40 border-b border-[#eee9e5] bg-white/95 backdrop-blur">
       <div className="mx-auto flex min-h-[62px] max-w-[1180px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:min-h-[68px] lg:px-8">
         <Link href="/" aria-label="Cravio home" onClick={closePanels} className="shrink-0 font-[family-name:var(--font-space-grotesk)] text-[25px] font-bold tracking-[-1.7px] sm:text-[27px]">cravio<span className="text-[#ff6b00]">.</span></Link>
         <nav aria-label="Customer navigation" className="hidden items-center gap-6 lg:flex">
