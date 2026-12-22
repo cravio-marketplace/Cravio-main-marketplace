@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, ClipboardList, Clock3, PackageCheck, ShoppingBag } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import BackButton from "@/components/back-button";
+import CustomerHeader from "@/components/customer-header";
 
 type Order = { id:number; vendor_id:string; student_name:string; items:Array<{name:string;quantity:number;price:number}>; total_price:number; status:string; payment_status:string; created_at:string };
 const money=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(n/100);
@@ -35,7 +36,7 @@ export default function OrdersPage() {
  const activeCount=useMemo(()=>orders.filter(o=>["pending","accepted","ready"].includes(o.status)).length,[orders]);
  const completedCount=useMemo(()=>orders.filter(o=>o.status==="completed").length,[orders]);
  return <main className="min-h-screen bg-[#fffdfb] text-[#1f1f1f]">
-  <header className="border-b border-[#eee9e5] bg-white"><div className="mx-auto flex h-[68px] max-w-[1100px] items-center justify-between px-5 md:px-8"><Link href="/" className="font-[family-name:var(--font-space-grotesk)] text-[27px] font-bold tracking-[-1.7px]">cravio<span className="text-[#ff6b00]">.</span></Link><Link href="/profile" className="text-xs font-bold text-[#766d65] hover:text-[#ff6b00]">My account</Link></div></header>
+  <CustomerHeader active="profile"/>
   <div className="mx-auto max-w-[1050px] px-5 pb-20 pt-9 md:px-8 md:pt-14">
    <BackButton fallback="/profile">Back to profile</BackButton>
    <div className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">YOUR CRAVIO ACTIVITY</p><h1 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-4xl font-bold tracking-[-2px]">Your orders<span className="text-[#ff6b00]">.</span></h1><p className="mt-2 text-sm text-[#898078]">Track your campus cravings, from checkout to pickup.</p></div><Link href="/explore" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#ff6b00] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#e85f00]">Explore food <ArrowUpRight size={14}/></Link></div>
