@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, Minus, Plus, ShoppingBag, Trash2, Utensils } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
+import BackButton from "@/components/back-button";
 
 const money=(n:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(n/100);
 
@@ -10,7 +11,7 @@ export default function CartPage(){
  const {items,vendorName,itemCount,subtotal,setQuantity,removeItem,setSpecialInstructions}=useCart();
  return <main className="min-h-screen bg-[#fffdfb] text-[#1f1f1f]">
   <header className="border-b border-[#eee9e5] bg-white"><div className="mx-auto flex h-[68px] max-w-[1100px] items-center justify-between px-5 md:px-8"><Link href="/" className="font-[family-name:var(--font-space-grotesk)] text-[27px] font-bold tracking-[-1.7px]">cravio<span className="text-[#ff6b00]">.</span></Link><Link href="/explore" className="text-xs font-bold text-[#ff6b00]">Continue exploring</Link></div></header>
-  <div className="mx-auto max-w-[1050px] px-5 pb-20 pt-9 md:px-8 md:pt-14"><Link href="/explore" className="inline-flex items-center gap-2 text-xs font-bold text-[#8b8179]"><ArrowLeft size={14}/> Continue shopping</Link>
+  <div className="mx-auto max-w-[1050px] px-5 pb-28 pt-9 md:px-8 md:pb-20 md:pt-14"><BackButton fallback="/explore">Continue shopping</BackButton>
    <div className="mt-5"><p className="text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">YOUR ORDER, YOUR WAY</p><h1 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-4xl font-bold tracking-[-2px]">Your cart<span className="text-[#ff6b00]">.</span></h1><p className="mt-2 text-sm text-[#898078]">{itemCount} {itemCount===1?"item":"items"} in your bag</p></div>
    {!items.length?<div className="mt-9 rounded-3xl border border-dashed border-[#e7ded7] bg-white px-5 py-16 text-center"><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#fff1e7] text-[#ff6b00]"><ShoppingBag size={27}/></div><h2 className="mt-5 font-[family-name:var(--font-space-grotesk)] text-xl font-bold">Your cart is taking a break</h2><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#8d837b]">Find something delicious from your campus vendors and it will show up here.</p><Link href="/explore" className="mt-6 inline-flex rounded-xl bg-[#ff6b00] px-5 py-3 text-xs font-bold text-white">Explore campus food</Link></div>
    :<div className="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]"><section className="rounded-2xl border border-[#eee9e5] bg-white p-4 sm:p-6"><div className="mb-5 flex items-center justify-between border-b border-[#f0ebe7] pb-4"><div><h2 className="font-bold">{vendorName}</h2><p className="mt-1 text-[11px] text-[#91877f]">One vendor per order</p></div><span className="rounded-full bg-[#e9f7e7] px-3 py-1.5 text-[10px] font-bold text-[#397b40]">Pickup</span></div>
