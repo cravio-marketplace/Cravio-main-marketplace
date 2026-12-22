@@ -20,7 +20,10 @@ export default function OrderDetailsClient() {
  const returnTransactionId=searchParams.get("transaction_id")||"";
  const returnTxRef=searchParams.get("tx_ref")||"";
  const {clearCart}=useCart();
- const [paymentBusy,setPaymentBusy]=useState(false);\n const [cancelBusy,setCancelBusy]=useState(false);\n const [cancelError,setCancelError]=useState("");\n const [cancelConfirmOpen,setCancelConfirmOpen]=useState(false);
+ const [paymentBusy,setPaymentBusy]=useState(false);
+ const [cancelBusy,setCancelBusy]=useState(false);
+ const [cancelError,setCancelError]=useState("");
+ const [cancelConfirmOpen,setCancelConfirmOpen]=useState(false);
  const [paymentError,setPaymentError]=useState("");
  const verifiedReturnRef=useRef<string|null>(null);
  const [order,setOrder]=useState<Order|null>(null);
