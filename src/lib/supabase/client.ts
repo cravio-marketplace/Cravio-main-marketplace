@@ -2,6 +2,7 @@ import { createBrowserClient } from "@supabase/ssr";
 
 const REMEMBER_COOKIE = "cravio_remember_me";
 const REMEMBER_MAX_AGE = 30 * 24 * 60 * 60;
+const CUSTOMER_AUTH_COOKIE = "cravio-customer-auth-token";
 let browserClient: ReturnType<typeof createBrowserClient> | null = null;
 let clientRememberSetting: boolean | null = null;
 
@@ -20,8 +21,8 @@ export function setRememberPreference(remember: boolean) {
 }
 
 /**
- * Customer/vendor browser session. Always uses Supabase's default auth cookie.
- * Admin authentication must use createAdminClient() from admin-client.ts.
+ * Customer browser session. It has its own cookie AND Supabase auth storage
+ * key so auth events cannot sign an administrator session in or out.
  */
 export function createClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -32,7 +33,9 @@ export function createClient() {
   if (!browserClient || clientRememberSetting !== remember) {
     browserClient = createBrowserClient(url, anonKey, {
       isSingleton: false,
+      auth: { storageKey: CUSTOMER_AUTH_COOKIE },
       cookieOptions: {
+        name: CUSTOMER_AUTH_COOKIE,
         maxAge: remember ? REMEMBER_MAX_AGE : undefined,
       },
     });
