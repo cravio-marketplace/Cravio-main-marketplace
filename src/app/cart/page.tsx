@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Minus, Plus, ShoppingBag, Trash2, Utensils } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2, Utensils } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import BackButton from "@/components/back-button";
 
