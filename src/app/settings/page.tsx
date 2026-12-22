@@ -4,7 +4,7 @@ import Link from "next/link";
 import BackButton from "@/components/back-button";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, LockKeyhole, ShieldCheck, FileText, CircleHelp } from "lucide-react";
+import { LockKeyhole, ShieldCheck, FileText, CircleHelp } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function SettingsPage() {
