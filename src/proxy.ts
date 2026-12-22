@@ -1,6 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const CUSTOMER_AUTH_COOKIE = "cravio-customer-auth-token";
+const ADMIN_AUTH_COOKIE = "cravio-admin-auth-token";
+
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -9,9 +12,11 @@ export async function proxy(request: NextRequest) {
 
   const remember = request.cookies.get("cravio_remember_me")?.value === "1";
   const isAdminPath = request.nextUrl.pathname === "/admin" || request.nextUrl.pathname.startsWith("/admin/");
+  const authCookie = isAdminPath ? ADMIN_AUTH_COOKIE : CUSTOMER_AUTH_COOKIE;
   const supabase = createServerClient(url, anonKey, {
+    auth: { storageKey: authCookie },
     cookieOptions: {
-      name: isAdminPath ? "cravio-admin-auth-token" : undefined,
+      name: authCookie,
       maxAge: remember ? 30 * 24 * 60 * 60 : undefined,
     },
     cookies: {
