@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowLeft, CheckCircle2, Clock3, MapPin, ShieldCheck, ShoppingBag } from "lucide-react";
+import { CheckCircle2, Clock3, MapPin, ShieldCheck, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import CustomerHeader from "@/components/customer-header";
 import BackButton from "@/components/back-button";
