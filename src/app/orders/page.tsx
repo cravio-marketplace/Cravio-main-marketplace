@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowUpRight, ClipboardList, Clock3, PackageCheck, ShoppingBag } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Clock3, PackageCheck, ShoppingBag } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import BackButton from "@/components/back-button";
 
