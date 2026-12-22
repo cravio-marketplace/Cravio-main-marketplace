@@ -25,7 +25,7 @@ type CartContextValue = {
   vendorName: string | null;
   itemCount: number;
   subtotal: number;
-  addItem: (item: Omit<CartItem, "quantity">) => boolean;
+  addItem: (item: Omit<CartItem, "quantity"> & { quantity?: number }) => boolean;
   setQuantity: (id: string, quantity: number) => void;
   setSpecialInstructions: (id: string, instructions: string) => void;
   removeItem: (id: string) => void;
@@ -59,12 +59,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items, ready]);
 
-  const addItem = useCallback((item: Omit<CartItem, "quantity">) => {
+  const addItem = useCallback((item: Omit<CartItem, "quantity"> & { quantity?: number }) => {
     if (items.length && items[0].vendorSlug !== item.vendorSlug) return false;
     const found = items.find(row => row.id === item.id);
     setItems(found
-      ? items.map(row => row.id === item.id ? { ...row, quantity: row.quantity + 1 } : row)
-      : [...items, { ...item, quantity: 1 }]);
+      ? items.map(row => row.id === item.id ? { ...row, quantity: row.quantity + (item.quantity || 1) } : row)
+      : [...items, { ...item, quantity: item.quantity || 1 }]);
     return true;
   }, [items]);
 
