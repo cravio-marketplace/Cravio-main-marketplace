@@ -40,6 +40,7 @@ export type CampusMenuItem = {
  meal_time:string[]|null;
  image_url:string|null;
  item_variants?:CampusMenuVariant[];
+ customization_groups?:Array<{id:string;name:string;selection_type:"single"|"multiple";required?:boolean;min_selections?:number;max_selections?:number;options:Array<{id:string;name:string;price:number;available?:boolean;max_quantity?:number}>}>;
 };
 
 const slugify=(value:string)=>value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -74,7 +75,7 @@ export function useCampusCatalog(){
       .eq("status","open")
       .order("business_name"),
      supabase.from("menu_items")
-      .select("id,vendor_id,name,price,category,available,quantity,meal_time,image_url,item_variants(id,name,price,available,quantity)")
+      .select("id,vendor_id,name,price,category,available,quantity,meal_time,image_url,customization_groups,item_variants(id,name,price,available,quantity)")
       .eq("available",true)
       .order("id"),
      supabase.from("featured_items")

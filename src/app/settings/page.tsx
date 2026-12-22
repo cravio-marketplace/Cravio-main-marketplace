@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import BackButton from "@/components/back-button";
+import CustomerHeader from "@/components/customer-header";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, LockKeyhole, ShieldCheck, FileText, CircleHelp } from "lucide-react";
+import { LockKeyhole, ShieldCheck, FileText, CircleHelp } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function SettingsPage() {
@@ -146,9 +148,11 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#fffdfb] px-5 py-10 text-[#1f1f1f]">
+    <>
+      <CustomerHeader active="profile"/>
+      <main className="min-h-screen bg-[#fffdfb] px-5 py-10 pb-28 text-[#1f1f1f]">
       <div className="mx-auto max-w-2xl">
-        <Link href="/profile" className="inline-flex items-center gap-2 text-xs font-bold text-[#8b8179]"><ArrowLeft size={14}/> Back to profile</Link>
+        <BackButton fallback="/profile">Back to profile</BackButton>
         <p className="mt-7 text-[10px] font-extrabold tracking-[1.8px] text-[#b27a53]">ACCOUNT PREFERENCES</p>
         <h1 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-4xl font-bold tracking-[-2px]">Settings<span className="text-[#ff6b00]">.</span></h1>
         <p className="mt-2 text-sm text-[#898078]">Keep your account details up to date.</p>
@@ -213,6 +217,7 @@ export default function SettingsPage() {
           </form>
         </section>
       </div>
-    </main>
+      </main>
+    </>
   );
 }

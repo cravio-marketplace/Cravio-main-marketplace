@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Bell, ShoppingCart, UserRound, CheckCheck } from "lucide-react";
+import { Bell, ShoppingCart, UserRound, CheckCheck, Home, Compass, Heart, Package, Menu, X, Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { LogoutButton } from "@/components/auth/logout-button";
 
-type Props = { active: "home" | "explore" | "favorites" | "profile"; showLogout?: boolean };
+type Props = { active: "home" | "explore" | "favorites" | "profile" | "cart"; showLogout?: boolean };
 type NotificationItem = {
   id: string;
   event_type: string;
@@ -24,6 +24,7 @@ export default function CustomerHeader({ active, showLogout = false }: Props) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [notificationError, setNotificationError] = useState("");
 
   async function loadNotifications() {
@@ -117,56 +118,38 @@ export default function CustomerHeader({ active, showLogout = false }: Props) {
 
   const navClass = (item: Props["active"]) =>
     `whitespace-nowrap text-sm font-semibold transition hover:text-[#ff6b00] ${active === item ? "text-[#ff6b00]" : "text-[#766e67]"}`;
+  const closePanels = () => { setNotificationsOpen(false); setMoreOpen(false); };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#eee9e5] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex min-h-[68px] max-w-[1180px] items-center justify-between gap-4 px-5 py-3 md:px-8">
-        <Link href="/" aria-label="Cravio home" className="shrink-0 font-[family-name:var(--font-space-grotesk)] text-[27px] font-bold tracking-[-1.7px]">cravio<span className="text-[#ff6b00]">.</span></Link>
-        <nav aria-label="Customer navigation" className="flex items-center gap-3 overflow-x-auto sm:gap-6">
+    <header className="no-print sticky top-0 z-40 border-b border-[#eee9e5] bg-white/95 backdrop-blur">
+      <div className="mx-auto flex min-h-[62px] max-w-[1180px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:min-h-[68px] lg:px-8">
+        <Link href="/" aria-label="Cravio home" onClick={closePanels} className="shrink-0 font-[family-name:var(--font-space-grotesk)] text-[25px] font-bold tracking-[-1.7px] sm:text-[27px]">cravio<span className="text-[#ff6b00]">.</span></Link>
+        <nav aria-label="Customer navigation" className="hidden items-center gap-6 lg:flex">
           <Link href="/" className={navClass("home")} aria-current={active === "home" ? "page" : undefined}>Home</Link>
           <Link href="/explore" className={navClass("explore")} aria-current={active === "explore" ? "page" : undefined}>Explore</Link>
           <Link href="/favorites" className={navClass("favorites")} aria-current={active === "favorites" ? "page" : undefined}>Favorites</Link>
         </nav>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {authenticated && <div className="relative">
-            <button type="button" aria-label={`Notifications, ${unreadCount} unread`} aria-expanded={notificationsOpen}
-              onClick={() => { setNotificationsOpen((value) => !value); void loadNotifications(); }}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#eee7e1] text-[#5f5750] hover:border-[#ffb17f]">
-              <Bell size={16}/>
-              {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#ff6b00] px-1 text-[9px] font-bold text-white">{unreadCount > 9 ? "9+" : unreadCount}</span>}
-            </button>
-            {notificationsOpen && <div className="absolute right-0 z-50 mt-2 max-h-[420px] w-[min(340px,calc(100vw-32px))] overflow-y-auto rounded-2xl border border-[#eee7e1] bg-white py-1 shadow-xl">
-              <div className="flex items-center justify-between border-b border-[#f0ebe6] px-4 py-3">
-                <p className="text-sm font-bold text-[#29231f]">Notifications</p>
-                <button type="button" onClick={markAllNotificationsRead} disabled={!unreadCount} className="inline-flex items-center gap-1 text-[11px] font-bold text-[#c65a0b] disabled:opacity-40"><CheckCheck size={13}/> Mark all read</button>
-              </div>
-              {notificationError && <p role="status" className="px-4 py-3 text-xs text-red-600">{notificationError}</p>}
-              {notifications.length === 0 ? <p className="px-4 py-8 text-center text-xs text-[#8d837b]">No notifications yet.</p> :
-                <ul className="divide-y divide-[#f2eeea]">{notifications.map((item) => <li key={item.id}>
-                  <div className={`flex items-start gap-3 px-4 py-3 ${item.read_at ? "opacity-70" : "bg-[#fffaf6]"}`}>
-                    <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#ff6b00]" style={{ opacity: item.read_at ? 0 : 1 }}/>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-[#29231f]">{item.title}</p>
-                      <p className="mt-1 text-xs leading-5 text-[#756b63]">{item.body}</p>
-                      <p className="mt-1 text-[10px] text-[#a19891]">{new Date(item.created_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p>
-                      <div className="mt-2 flex items-center gap-3">
-                        {item.order_id && <Link href={`/orders/${item.order_id}`} onClick={() => void markNotificationRead(item)} className="text-[11px] font-bold text-[#c65a0b]">View order</Link>}
-                        {!item.read_at && <button type="button" onClick={() => void markNotificationRead(item)} className="text-[11px] font-semibold text-[#817971]">Mark read</button>}
-                      </div>
-                    </div>
-                  </div>
-                </li>)}</ul>}
-            </div>}
+            <button type="button" aria-label={`Notifications, ${unreadCount} unread`} aria-expanded={notificationsOpen} onClick={() => {setNotificationsOpen(v=>!v);setMoreOpen(false);void loadNotifications();}} className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eee7e1] text-[#5f5750] hover:border-[#ffb17f]"><Bell size={18}/>{unreadCount>0&&<span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#ff6b00] px-1 text-[9px] font-bold text-white">{unreadCount>9?"9+":unreadCount}</span>}</button>
+            {notificationsOpen && <>
+              <button aria-label="Close notifications" className="fixed inset-0 z-40 cursor-default bg-black/20 lg:hidden" onClick={()=>setNotificationsOpen(false)}/>
+              <section aria-label="Notifications panel" className="fixed inset-x-0 bottom-[68px] z-50 max-h-[min(70dvh,560px)] overflow-y-auto rounded-t-3xl border border-[#eee7e1] bg-white pb-5 shadow-2xl lg:absolute lg:inset-auto lg:right-0 lg:top-full lg:mt-2 lg:max-h-[480px] lg:w-[min(360px,calc(100vw-32px))] lg:rounded-2xl lg:pb-1">
+                <div className="sticky top-0 flex items-center justify-between border-b border-[#f0ebe6] bg-white px-4 py-4"><div><p className="text-sm font-bold text-[#29231f]">Notifications</p><p className="mt-0.5 text-[10px] text-[#8d837b]">{unreadCount} unread</p></div><div className="flex items-center gap-3"><button type="button" onClick={markAllNotificationsRead} disabled={!unreadCount} className="inline-flex items-center gap-1 text-[11px] font-bold text-[#c65a0b] disabled:opacity-40"><CheckCheck size={13}/> Mark all read</button><button type="button" onClick={()=>setNotificationsOpen(false)} aria-label="Close notifications" className="grid h-8 w-8 place-items-center rounded-full bg-[#f7f3ef] lg:hidden"><X size={16}/></button></div></div>
+                {notificationError&&<p role="status" className="px-4 py-3 text-xs text-red-600">{notificationError}</p>}
+                {notifications.length===0?<p className="px-4 py-10 text-center text-xs text-[#8d837b]">No notifications yet.</p>:<ul className="divide-y divide-[#f2eeea]">{notifications.map(item=><li key={item.id}><div className={`flex items-start gap-3 px-4 py-4 ${item.read_at?"opacity-70":"bg-[#fffaf6]"}`}><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#ff6b00]" style={{opacity:item.read_at?0:1}}/><div className="min-w-0 flex-1"><p className="text-xs font-bold text-[#29231f]">{item.title}</p><p className="mt-1 text-xs leading-5 text-[#756b63]">{item.body}</p><p className="mt-1 text-[10px] text-[#a19891]">{new Date(item.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})}</p><div className="mt-2 flex items-center gap-3">{item.order_id&&<Link href={`/orders/${item.order_id}`} onClick={()=>void markNotificationRead(item)} className="text-[11px] font-bold text-[#c65a0b]">View order</Link>}{!item.read_at&&<button type="button" onClick={()=>void markNotificationRead(item)} className="text-[11px] font-semibold text-[#817971]">Mark read</button>}</div></div></div></li>)}</ul>}
+              </section>
+            </>}
           </div>}
-          <Link href="/cart" aria-label="Cart" className="inline-flex items-center gap-2 rounded-xl border border-[#eee7e1] px-3 py-2 text-xs font-bold text-[#5f5750] hover:border-[#ffb17f] sm:px-4 sm:text-sm"><ShoppingCart size={15}/><span className="hidden sm:inline">Cart</span></Link>
-          {showLogout && ready && authenticated && <LogoutButton/>}
-          {ready && authenticated ? (
-            <Link href="/profile" aria-label="Your profile" className="inline-flex items-center gap-2 rounded-xl bg-[#fff1e7] px-3 py-2 text-xs font-bold text-[#b4510b] sm:px-4 sm:text-sm"><UserRound size={15}/><span>Profile</span></Link>
-          ) : ready ? (
-            <><Link href="/login?redirectTo=%2F" className="rounded-xl border border-[#eee7e1] px-3 py-2 text-xs font-bold text-[#5f5750] hover:border-[#ffb17f] sm:px-4 sm:text-sm">Log in</Link><Link href="/signup" className="rounded-xl bg-[#ff6b00] px-3 py-2 text-xs font-bold text-white hover:bg-[#e85f00] sm:px-4 sm:text-sm">Sign up</Link></>
-          ) : <span aria-label="Checking account" className="h-9 w-[76px] animate-pulse rounded-xl bg-[#f5f0ec]"/>}
+          <Link href="/cart" aria-label="Cart" className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eee7e1] text-[#5f5750] hover:border-[#ffb17f] lg:w-auto lg:gap-2 lg:px-3"><ShoppingCart size={18}/><span className="hidden text-xs font-bold lg:inline">Cart</span></Link>
+          {showLogout&&ready&&authenticated&&<div className="hidden lg:block"><LogoutButton/></div>}
+          {ready&&authenticated?<Link href="/profile" aria-label="Your profile" className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff1e7] text-[#b4510b] hover:bg-[#ffe6d5] sm:w-auto sm:gap-2 sm:px-3"><UserRound size={18}/><span className="hidden text-xs font-bold sm:inline">Profile</span></Link>:ready?<><Link href="/login?redirectTo=%2F" aria-label="Log in" className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eee7e1] text-[#5f5750] lg:hidden"><UserRound size={18}/></Link><Link href="/login?redirectTo=%2F" className="hidden rounded-xl border border-[#eee7e1] px-3 py-2 text-xs font-bold text-[#5f5750] lg:inline-flex">Log in</Link><Link href="/signup" className="hidden rounded-xl bg-[#ff6b00] px-3 py-2 text-xs font-bold text-white lg:inline-flex">Sign up</Link></>:<span aria-label="Checking account" className="h-9 w-16 animate-pulse rounded-xl bg-[#f5f0ec]"/>}
+          <div className="relative lg:hidden"><button type="button" aria-label="More navigation" aria-expanded={moreOpen} onClick={()=>{setMoreOpen(v=>!v);setNotificationsOpen(false);}} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eee7e1] text-[#5f5750]"><Menu size={19}/></button>{moreOpen&&<div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-2xl border border-[#eee7e1] bg-white p-2 shadow-xl"><Link href="/orders" onClick={closePanels} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#5f5750] hover:bg-[#fff5ee]"><Package size={17}/> My orders</Link><Link href="/settings" onClick={closePanels} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#5f5750] hover:bg-[#fff5ee]"><Settings size={17}/> Settings</Link>{showLogout&&<div className="border-t border-[#f0ebe6] px-2 pt-2"><LogoutButton/></div>}</div>}</div>
         </div>
       </div>
+      <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#eee9e5] bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-8px_24px_#3922110a] backdrop-blur lg:hidden">
+        {[{href:"/",label:"Home",icon:Home,key:"home"},{href:"/explore",label:"Explore",icon:Compass,key:"explore"},{href:"/favorites",label:"Saved",icon:Heart,key:"favorites"},{href:"/cart",label:"Cart",icon:ShoppingCart,key:"cart"},{href:"/profile",label:"Profile",icon:UserRound,key:"profile"}].map(({href,label,icon:Icon,key})=><Link key={key} href={href} onClick={closePanels} aria-current={active===key?"page":undefined} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${active===key?"text-[#ff6b00]":"text-[#8a8179]"}`}><Icon size={19} strokeWidth={active===key?2.5:2}/><span>{label}</span></Link>)}
+      </nav>
     </header>
   );
 }
