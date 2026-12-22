@@ -1,7 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
-/** Admin sessions use a dedicated cookie, separate from customer sessions. */
+const ADMIN_AUTH_COOKIE = "cravio-admin-auth-token";
+
+/** Admin sessions use a dedicated cookie and auth storage key. */
 export async function createAdminServerClient() {
   const cookieStore = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -10,8 +12,9 @@ export async function createAdminServerClient() {
 
   const remember = cookieStore.get("cravio_remember_me")?.value === "1";
   return createServerClient(url, anonKey, {
+    auth: { storageKey: ADMIN_AUTH_COOKIE },
     cookieOptions: {
-      name: "cravio-admin-auth-token",
+      name: ADMIN_AUTH_COOKIE,
       maxAge: remember ? 30 * 24 * 60 * 60 : undefined,
     },
     cookies: {
