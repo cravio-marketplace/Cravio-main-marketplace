@@ -212,3 +212,72 @@ main.cravio-landing .landing-showcase-time{display:flex!important;align-items:ce
 @media(max-width:900px){main.cravio-landing .landing-showcase{max-width:520px!important}}
 @media(max-width:640px){main.cravio-landing .landing-showcase{padding:0!important;gap:12px!important}main.cravio-landing .landing-showcase-card{min-height:340px!important;padding:20px 21px 18px!important;border-radius:20px!important}main.cravio-landing .landing-showcase-main{padding:19px 0!important}main.cravio-landing .landing-showcase-main h2{font-size:49px!important}main.cravio-landing .landing-showcase-main p{font-size:13px!important}main.cravio-landing .landing-showcase-time{display:none!important}main.cravio-landing .landing-showcase-tabs{width:100%!important;justify-content:space-between!important}main.cravio-landing .landing-showcase-tabs button{flex:1!important;justify-content:center!important;padding:10px 7px!important}}
 @media(prefers-reduced-motion:reduce){main.cravio-landing .landing-showcase-card{animation:none!important}main.cravio-landing .landing-showcase-tabs button{transition:none!important}}
+
+
+/* Responsive hardening: customer marketplace and admin console */
+html, body { width: 100%; min-width: 320px; max-width: 100%; }
+body { overflow-x: hidden; }
+img, video, canvas, svg { max-width: 100%; }
+input, select, textarea, button { max-width: 100%; }
+input, select, textarea { min-width: 0; }
+main, section, article, header, footer, nav, form { min-width: 0; }
+table { max-width: 100%; }
+pre, code { overflow-wrap: anywhere; }
+button, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { scroll-margin-block: 6rem; }
+
+@media (max-width: 900px) {
+  .header-inner { gap: 12px; }
+  .desktop-nav { gap: clamp(12px, 2.2vw, 24px); }
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .category-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vendor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .header-inner { padding-left: 16px; padding-right: 16px; }
+  .hero-ctas { flex-wrap: wrap; }
+  .hero-ctas > * { min-width: 0; }
+  .section-heading { align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+  .section-heading h2 { overflow-wrap: anywhere; }
+  .search-section { width: 100%; }
+  .search-box { min-width: 0; width: 100%; }
+  .meal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vendor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vendor-info { flex-wrap: wrap; }
+  .vendor-info > * { min-width: 0; }
+  .meal-bottom { gap: 8px; }
+  .promo-card { gap: 16px; }
+  .footer-top, .footer-bottom { flex-wrap: wrap; }
+  .footer-links { min-width: 0; flex-wrap: wrap; }
+  .site-footer { overflow-wrap: anywhere; }
+  /* Admin data grids and long records should fit the viewport without
+     squeezing controls; existing horizontal table wrappers can scroll. */
+  .admin-content, [data-admin-content] { min-width: 0; max-width: 100%; }
+  .admin-content table, [data-admin-content] table { display: block; width: 100%; overflow-x: auto; }
+  .admin-content input, .admin-content select, .admin-content textarea,
+  [data-admin-content] input, [data-admin-content] select, [data-admin-content] textarea { width: 100%; }
+}
+
+@media (max-width: 380px) {
+  .brand { font-size: 23px; }
+  .header-inner { padding-left: 12px; padding-right: 12px; }
+  .hero { padding-left: 16px; padding-right: 16px; }
+  .content-section { padding-left: 16px; padding-right: 16px; }
+  .hero h1 { letter-spacing: -2.8px; }
+  .btn-primary, .btn-quiet { font-size: 12px; }
+  .vendor-grid { grid-template-columns: minmax(0, 1fr); }
+  .meal-grid { gap: 8px; }
+  .meal-photo { height: 118px; }
+  .meal-info { padding: 9px; }
+  .mobile-nav { padding-left: 6px; padding-right: 6px; }
+  .mobile-nav a { min-width: 48px; }
+}
+
+@media (max-width: 640px) and (orientation: landscape) {
+  .site-header { position: sticky; }
+  .hero { padding-top: 24px; }
+  .hero-visual { height: 205px; }
+  .hero-image { height: 190px; }
+}
