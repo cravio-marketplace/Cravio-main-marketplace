@@ -114,7 +114,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           const group = live.customization_groups?.find((entry) => entry.id === selected.groupId);
           const option = group?.options?.find((entry) => entry.id === selected.optionId);
           return option
-            ? { ...selected, groupName: group?.name || selected.groupName, optionName: option.name, unitPrice: option.price, available: option.available !== false }
+            ? { ...selected, groupName: selected.groupName, optionName: option.name, unitPrice: option.price, available: option.available !== false }
             : { ...selected, available: false };
         });
         return [{
