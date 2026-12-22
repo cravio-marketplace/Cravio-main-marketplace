@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export type CartCustomization = { groupId: string; optionId: string; quantity: number; groupName: string; optionName: string; unitPrice: number };
+export type CartCustomization = { groupId: string; optionId: string; quantity: number; groupName: string; optionName: string; unitPrice: number; available?: boolean };
 
 export type CartItem = {
   id: string;
@@ -34,7 +34,7 @@ type CartContextValue = {
 
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "cravio-cart-v1";
-type LiveMenuItem = { id: number | string; vendor_id: string; name: string; price: number; image_url: string | null; available: boolean; quantity: number | null };
+type LiveMenuItem = { id: number | string; vendor_id: string; name: string; price: number; image_url: string | null; available: boolean; quantity: number | null; customization_groups?: Array<{id:string;name:string;options:Array<{id:string;name:string;price:number;available?:boolean}>}> };
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -100,7 +100,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const syncCart = async () => {
       const { data, error } = await supabase
         .from("menu_items")
-        .select("id,vendor_id,name,price,image_url,available,quantity")
+        .select("id,vendor_id,name,price,image_url,available,quantity,customization_groups")
         .in("id", itemIds);
       if (error || !active) return;
 
@@ -110,11 +110,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (item.vendorId !== cartVendorId) return [item];
         const live = liveItems.get(String(item.menuItemId));
         if (!live || live.available !== true || (live.quantity !== null && live.quantity <= 0)) return [];
+        const customizations = (item.customizations || []).map((selected) => {
+          const group = live.customization_groups?.find((entry) => entry.id === selected.groupId);
+          const option = group?.options?.find((entry) => entry.id === selected.optionId);
+          return option
+            ? { ...selected, groupName: group.name, optionName: option.name, unitPrice: option.price, available: option.available !== false }
+            : { ...selected, available: false };
+        });
         return [{
           ...item,
           name: live.name || item.name,
           basePrice: live.price,
-          price: live.price + (item.customizations || []).reduce((sum, option) => sum + option.unitPrice * option.quantity, 0),
+          customizations,
+          price: live.price + customizations.reduce((sum, option) => sum + option.unitPrice * option.quantity, 0),
           image: live.image_url || item.image,
         }];
       }));
