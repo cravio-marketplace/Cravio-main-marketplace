@@ -112,7 +112,7 @@ export default function OrderDetailsClient() {
    const supabase=createClient();
    const {data:{session},error:sessionError}=await supabase.auth.getSession();
    if(sessionError||!session)throw new Error("Sign in again to cancel this order.");
-   const api=(process.env.NEXT_PUBLIC_CRAVIO_API_URL || "https://cravio-marketplace-jwlq.onrender.com").replace(/\\/$/,"");
+   const api=(process.env.NEXT_PUBLIC_CRAVIO_API_URL || "https://cravio-marketplace-jwlq.onrender.com").replace(/\/$/,"");
    const response=await fetch(api+"/api/customer/orders/"+encodeURIComponent(id)+"/cancel",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({reason:"Cancelled by customer"})});
    const payload=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(payload.error||"Unable to cancel this order.");
