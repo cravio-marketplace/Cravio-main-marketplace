@@ -299,7 +299,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* Floating customer navigation: reserve page space and respect phone safe areas. */
 @media (max-width: 1023px) {
-  body:has(.customer-floating-nav) { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  body:has(.customer-floating-nav) { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   .customer-floating-nav { left: 50%; right: auto; transform: translateX(-50%); }
   .customer-floating-nav a { min-width: 0; min-height: 48px; }
 }
