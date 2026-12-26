@@ -121,13 +121,14 @@ export default function CustomerHeader({ active, showLogout = false }: Props) {
   const closePanels = () => { setNotificationsOpen(false); setMoreOpen(false); };
 
   return (
+    <>
     <header className="no-print sticky top-0 z-40 border-b border-[#eee9e5] bg-white/95 backdrop-blur">
       <div className="mx-auto flex min-h-[62px] max-w-[1180px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:min-h-[68px] lg:px-8">
         <Link href="/" aria-label="Cravio home" onClick={closePanels} className="shrink-0 font-[family-name:var(--font-space-grotesk)] text-[25px] font-bold tracking-[-1.7px] sm:text-[27px]">cravio<span className="text-[#ff6b00]">.</span></Link>
         <nav aria-label="Customer navigation" className="hidden items-center gap-6 lg:flex">
           <Link href="/" className={navClass("home")} aria-current={active === "home" ? "page" : undefined}>Home</Link>
           <Link href="/explore" className={navClass("explore")} aria-current={active === "explore" ? "page" : undefined}>Explore</Link>
-          <Link href="/favorites" className={navClass("favorites")} aria-current={active === "favorites" ? "page" : undefined}>Favorites</Link>
+          <Link href="/favorites" className={navClass("favorites")} aria-current={active === "favorites" ? "page" : undefined}>Favourites</Link>
         </nav>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {authenticated && <div className="relative">
@@ -147,9 +148,11 @@ export default function CustomerHeader({ active, showLogout = false }: Props) {
           <div className="relative lg:hidden"><button type="button" aria-label="More navigation" aria-expanded={moreOpen} onClick={()=>{setMoreOpen(v=>!v);setNotificationsOpen(false);}} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eee7e1] text-[#5f5750]"><Menu size={19}/></button>{moreOpen&&<div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-2xl border border-[#eee7e1] bg-white p-2 shadow-xl"><Link href="/orders" onClick={closePanels} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#5f5750] hover:bg-[#fff5ee]"><Package size={17}/> My orders</Link><Link href="/settings" onClick={closePanels} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#5f5750] hover:bg-[#fff5ee]"><Settings size={17}/> Settings</Link>{showLogout&&<div className="border-t border-[#f0ebe6] px-2 pt-2"><LogoutButton/></div>}</div>}</div>
         </div>
       </div>
-      <nav aria-label="Customer primary navigation" className="customer-floating-nav fixed inset-x-0 bottom-0 z-40 mx-auto grid w-[min(92%,420px)] grid-cols-3 items-center rounded-[22px] border border-[#eee5de] bg-white/95 px-2 py-2 shadow-[0_8px_32px_#3922111c] backdrop-blur lg:hidden" style={{ marginBottom: "max(12px, env(safe-area-inset-bottom))" }}>
-        {[{href:"/",label:"Home",icon:Home,key:"home"},{href:"/explore",label:"Explore",icon:Compass,key:"explore"},{href:"/favorites",label:"Favorites",icon:Heart,key:"favorites"}].map(({href,label,icon:Icon,key})=><Link key={key} href={href} onClick={closePanels} aria-current={active===key?"page":undefined} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl text-[10px] font-semibold transition-colors ${active===key?"bg-[#fff1e7] text-[#ff6b00]":"text-[#81776f]"}`}><Icon size={20} strokeWidth={active===key?2.5:2}/><span>{label}</span></Link>)}
-      </nav>
+
     </header>
+      <nav aria-label="Customer primary navigation" className="customer-floating-nav fixed inset-x-0 bottom-0 z-40 mx-auto grid w-[min(92%,420px)] grid-cols-3 items-center rounded-[22px] border border-[#eee5de] bg-white/95 px-2 py-2 shadow-[0_8px_32px_#3922111c] backdrop-blur lg:hidden" style={{ bottom: "calc(12px + env(safe-area-inset-bottom))" }}>
+        {[{href:"/",label:"Home",icon:Home,key:"home"},{href:"/explore",label:"Explore",icon:Compass,key:"explore"},{href:"/favorites",label:"Favourites",icon:Heart,key:"favorites"}].map(({href,label,icon:Icon,key})=><Link key={key} href={href} onClick={closePanels} aria-current={active===key?"page":undefined} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl text-[10px] font-semibold transition-colors ${active===key?"bg-[#fff1e7] text-[#ff6b00]":"text-[#81776f]"}`}><Icon size={20} strokeWidth={active===key?2.5:2}/><span>{label}</span></Link>)}
+      </nav>
+    </>
   );
 }
