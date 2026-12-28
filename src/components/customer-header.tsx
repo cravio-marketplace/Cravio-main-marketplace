@@ -6,6 +6,7 @@ import { Bell, ShoppingCart, UserRound, CheckCheck, Home, Compass, Heart, Packag
 import { createClient } from "@/lib/supabase/client";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { useCart } from "@/components/cart-provider";
 
 type Props = { active: "home" | "explore" | "favorites" | "profile" | "cart"; showLogout?: boolean };
 type NotificationItem = {
@@ -19,6 +20,7 @@ type NotificationItem = {
 };
 
 export default function CustomerHeader({ active, showLogout = false }: Props) {
+  const { itemCount } = useCart();
   const [authenticated, setAuthenticated] = useState(false);
   const [ready, setReady] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -142,7 +144,7 @@ export default function CustomerHeader({ active, showLogout = false }: Props) {
               </section>
             </>}
           </div>}
-          <Link href="/cart" aria-label="Cart" className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eee7e1] text-[#5f5750] hover:border-[#ffb17f] lg:w-auto lg:gap-2 lg:px-3"><ShoppingCart size={18}/><span className="hidden text-xs font-bold lg:inline">Cart</span></Link>
+          <Link href="/cart" aria-label="Cart" className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eee7e1] text-[#5f5750] hover:border-[#ffb17f] lg:w-auto lg:gap-2 lg:px-3"><ShoppingCart size={18}/>{itemCount > 0 && <span aria-label={`${itemCount} items in cart`} className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#ff6b00] px-1 text-[9px] font-bold text-white">{itemCount > 99 ? "99+" : itemCount}</span>}<span className="hidden text-xs font-bold lg:inline">Cart</span></Link>
           {showLogout&&ready&&authenticated&&<div className="hidden lg:block"><LogoutButton/></div>}
           {ready&&authenticated?<Link href="/profile" aria-label="Your profile" className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff1e7] text-[#b4510b] hover:bg-[#ffe6d5] sm:w-auto sm:gap-2 sm:px-3"><UserRound size={18}/><span className="hidden text-xs font-bold sm:inline">Profile</span></Link>:ready?<><Link href="/login?redirectTo=%2F" aria-label="Log in" className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eee7e1] text-[#5f5750] lg:hidden"><UserRound size={18}/></Link><Link href="/login?redirectTo=%2F" className="hidden rounded-xl border border-[#eee7e1] px-3 py-2 text-xs font-bold text-[#5f5750] lg:inline-flex">Log in</Link><Link href="/signup" className="hidden rounded-xl bg-[#ff6b00] px-3 py-2 text-xs font-bold text-white lg:inline-flex">Sign up</Link></>:<span aria-label="Checking account" className="h-9 w-16 animate-pulse rounded-xl bg-[#f5f0ec]"/>}
           <div className="relative lg:hidden"><button type="button" aria-label="More navigation" aria-expanded={moreOpen} onClick={()=>{setMoreOpen(v=>!v);setNotificationsOpen(false);}} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eee7e1] text-[#5f5750]"><Menu size={19}/></button>{moreOpen&&<div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-2xl border border-[#eee7e1] bg-white p-2 shadow-xl"><Link href="/orders" onClick={closePanels} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#5f5750] hover:bg-[#fff5ee]"><Package size={17}/> My orders</Link><Link href="/settings" onClick={closePanels} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#5f5750] hover:bg-[#fff5ee]"><Settings size={17}/> Settings</Link>{showLogout&&<div className="border-t border-[#f0ebe6] px-2 pt-2"><LogoutButton/></div>}</div>}</div>

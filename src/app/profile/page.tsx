@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowRight, Heart, MapPin, Package, Settings, UserRound } from "lucide-react";
+import { ArrowRight, Heart, Package, Settings, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import CustomerHeader from "@/components/customer-header";
 
@@ -27,7 +27,7 @@ export default async function ProfilePage(){
  <div className="mt-6 grid gap-3 sm:grid-cols-2"><Link href="/orders" className="group flex items-center gap-4 rounded-2xl border border-[#eee9e5] bg-white p-5 hover:border-[#ffc49b]"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[#fff1e7] text-[#ff6b00]"><Package size={20}/></span><span className="flex-1"><strong className="block text-sm">My orders</strong><small className="mt-1 block text-xs text-[#938980]">View order history and pickup updates</small></span><ArrowRight size={16} className="text-[#aaa19a] group-hover:text-[#ff6b00]"/></Link>
  <Link href="/favorites" className="group flex items-center gap-4 rounded-2xl border border-[#eee9e5] bg-white p-5 hover:border-[#ffc49b]"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[#fff1e7] text-[#ff6b00]"><Heart size={20}/></span><span className="flex-1"><strong className="block text-sm">Saved favourites</strong><small className="mt-1 block text-xs text-[#938980]">Your favourite vendors and meals</small></span><ArrowRight size={16} className="text-[#aaa19a] group-hover:text-[#ff6b00]"/></Link>
  <Link href="/settings" className="group flex items-center gap-4 rounded-2xl border border-[#eee9e5] bg-white p-5 hover:border-[#ffc49b]"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[#fff1e7] text-[#ff6b00]"><Settings size={20}/></span><span className="flex-1"><strong className="block text-sm">Account settings</strong><small className="mt-1 block text-xs text-[#938980]">Personal information and security</small></span><ArrowRight size={16} className="text-[#aaa19a] group-hover:text-[#ff6b00]"/></Link>
- <div className="flex items-center gap-4 rounded-2xl border border-[#eee9e5] bg-white p-5"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[#fff1e7] text-[#ff6b00]"><MapPin size={20}/></span><span><strong className="block text-sm">Campus</strong><small className="mt-1 block text-xs text-[#938980]">Campus selection will be enabled with profile setup</small></span></div></div>
- <div className="mt-8 rounded-xl bg-[#f8f5f2] p-4 text-xs leading-5 text-[#81776f]"><UserRound size={15} className="mb-2 text-[#ff6b00]"/>Your account identity is read from Supabase Auth. Campus and extended profile fields will be connected after confirming the existing customer profile schema.</div>
+ </div>
+ <div className="mt-8 rounded-xl bg-[#f8f5f2] p-4 text-xs leading-5 text-[#81776f]"><UserRound size={15} className="mb-2 text-[#ff6b00]"/>Your account identity is securely managed through Supabase Auth.</div>
  </div></main>;
 }
