@@ -33,34 +33,59 @@ type CartContextValue = {
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
-const STORAGE_KEY = "cravio-cart-v1";
+const STORAGE_KEY_PREFIX = "cravio-cart-v1";
 type LiveMenuItem = { id: number | string; vendor_id: string; name: string; price: number; image_url: string | null; available: boolean; quantity: number | null; customization_groups?: Array<{id:string;name:string;options:Array<{id:string;name:string;price:number;available?:boolean}>}> };
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
+  const [storageKey, setStorageKey] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setItems((parsed as CartItem[]).filter(item => Boolean(item && item.vendorId && item.menuItemId)));
-        }
+    let active = true;
+    const supabase = createClient();
+
+    const loadForUser = (userId: string | null) => {
+      if (!active) return;
+      const key = `${STORAGE_KEY_PREFIX}:${userId || "guest"}`;
+      setReady(false);
+      try {
+        const saved = localStorage.getItem(key);
+        const parsed: unknown = saved ? JSON.parse(saved) : [];
+        const safeItems = Array.isArray(parsed)
+          ? (parsed as CartItem[]).filter(item => Boolean(item && item.vendorId && item.menuItemId))
+          : [];
+        setItems(safeItems);
+      } catch {
+        localStorage.removeItem(key);
+        setItems([]);
       }
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-    setReady(true);
+      // Discard the old global cart key. It cannot be safely attributed to an account.
+      localStorage.removeItem(STORAGE_KEY_PREFIX);
+      setStorageKey(key);
+      setReady(true);
+    };
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      loadForUser(session?.user.id ?? null);
+    });
+
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      loadForUser(session?.user.id ?? null);
+    });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items, ready]);
+    if (ready && storageKey) localStorage.setItem(storageKey, JSON.stringify(items));
+  }, [items, ready, storageKey]);
 
   const addItem = useCallback((item: Omit<CartItem, "quantity"> & { quantity?: number }) => {
-    if (items.length && items[0].vendorSlug !== item.vendorSlug) return false;
+    if (!item.vendorId || (items.length && items[0].vendorId !== item.vendorId)) return false;
     const found = items.find(row => row.id === item.id);
     setItems(found
       ? items.map(row => row.id === item.id ? { ...row, quantity: row.quantity + (item.quantity || 1) } : row)
