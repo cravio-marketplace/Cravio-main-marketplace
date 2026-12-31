@@ -25,10 +25,9 @@ export default function LoginPage() {
       const {data,error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
       if(error) throw error;
       const accountType=String(data.user?.user_metadata?.account_type || "").toLowerCase();
-      // Explicitly keep vendor/admin identities out of the customer portal, but
-      // do not reject older customer accounts that predate account_type metadata.
+      // Keep other portal sessions independent when rejecting the wrong account type.
       if(["vendor","admin","super_admin"].includes(accountType)) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         throw new Error("This account uses a different Cravio sign-in. Please use the correct portal.");
       }
       const query=new URLSearchParams(window.location.search);
