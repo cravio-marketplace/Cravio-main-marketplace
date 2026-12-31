@@ -34,8 +34,8 @@ export default function AdminLogin() {
       .maybeSingle();
 
     if (!profile || profile.status !== "active" || profile.role !== "super_admin") {
-      // This signs out only the dedicated admin cookie, never the customer session.
-      await supabase.auth.signOut();
+      // Reject this local admin session without revoking any other portal session.
+      await supabase.auth.signOut({ scope: "local" });
       setError("This account is not authorised for Cravio super-admin access.");
       setBusy(false);
       return;
