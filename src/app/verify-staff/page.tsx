@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, FileUp, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { safeInternalRedirect } from "@/lib/safe-redirect";
 
 const BUCKET = "staff-id-documents";
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -40,7 +41,7 @@ export default function VerifyStaffPage() {
   useEffect(() => {
     let active = true;
     async function load() {
-      setRedirectTo(new URLSearchParams(window.location.search).get("redirect") || "/profile");
+      setRedirectTo(safeInternalRedirect(new URLSearchParams(window.location.search).get("redirect"), "/profile"));
       try {
         const supabase = createClient();
         const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -128,7 +129,7 @@ export default function VerifyStaffPage() {
 
   const approved = record?.status === "approved";
   const pending = record?.status === "pending";
-  const safeRedirect = redirectTo.startsWith("/") && !redirectTo.startsWith("//") ? redirectTo : "/profile";
+  const safeRedirect = safeInternalRedirect(redirectTo, "/profile");
   return <main className="min-h-screen bg-[#fffdfb] px-5 py-10 text-[#1f1f1f]">
     <div className="mx-auto max-w-2xl">
       <Link href="/profile" className="inline-flex items-center gap-2 text-xs font-bold text-[#8b8179]"><ArrowLeft size={14}/> Back to profile</Link>
