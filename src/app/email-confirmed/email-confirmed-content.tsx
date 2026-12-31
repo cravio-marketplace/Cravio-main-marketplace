@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { safeInternalRedirect } from "@/lib/safe-redirect";
 import { ArrowRight, CheckCircle2, MailWarning } from "lucide-react";
 
 export default function EmailConfirmedContent() {
   const searchParams = useSearchParams();
   const failed = searchParams.get("status") === "error";
   const requestedNext = searchParams.get("next") || "/";
-  const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/";
+  const next = safeInternalRedirect(requestedNext, "/");
 
   return (
     <main className="grid min-h-screen place-items-center bg-[#fff8f3] px-5 py-10 text-[#1f1f1f]">

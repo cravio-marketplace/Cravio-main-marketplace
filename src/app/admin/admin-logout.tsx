@@ -9,7 +9,7 @@ export function AdminLogout() {
   return (
     <button
       onClick={async () => {
-        await createAdminClient().auth.signOut();
+        await createAdminClient().auth.signOut({ scope: "local" });
         router.replace("/admin/login");
         router.refresh();
       }}

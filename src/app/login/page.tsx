@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ArrowRight, Utensils } from "lucide-react";
 import { createClient, setRememberPreference } from "@/lib/supabase/client";
+import { safeInternalRedirect } from "@/lib/safe-redirect";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,17 +25,17 @@ export default function LoginPage() {
       const {data,error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
       if(error) throw error;
       const accountType=String(data.user?.user_metadata?.account_type || "").toLowerCase();
-      // Explicitly keep vendor/admin identities out of the customer portal, but
-      // do not reject older customer accounts that predate account_type metadata.
+      // Keep other portal sessions independent when rejecting the wrong account type.
       if(["vendor","admin","super_admin"].includes(accountType)) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         throw new Error("This account uses a different Cravio sign-in. Please use the correct portal.");
       }
       const query=new URLSearchParams(window.location.search);
       const explicitNext=query.get("redirectTo")||query.get("redirect");
-      const validExplicitNext=Boolean(explicitNext&&explicitNext.startsWith("/")&&!explicitNext.startsWith("//"));
-      let destination=validExplicitNext&&explicitNext?explicitNext:"/explore";
-      if(!validExplicitNext&&data.user&&(accountType==="student"||accountType==="staff")){
+      const destinationFromQuery=safeInternalRedirect(explicitNext,"/explore");
+      const hasSafeExplicitNext=Boolean(explicitNext&&destinationFromQuery!=="/explore" || explicitNext==="/explore");
+      let destination=destinationFromQuery;
+      if(!hasSafeExplicitNext&&data.user&&(accountType==="student"||accountType==="staff")){
         const isStaff=accountType==="staff";
         const {data:verification}=isStaff
           ?await supabase.from("staff_verifications").select("status").eq("user_id",data.user.id).maybeSingle()
