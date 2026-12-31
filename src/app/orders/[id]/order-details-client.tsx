@@ -57,6 +57,12 @@ export default function OrderDetailsClient() {
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(payload.error||"Unable to load this order.");
     let loadedOrder=payload.order||null;
+    if(active&&loadedOrder){
+     setOrder(loadedOrder);
+     setError("");
+     setRefreshError("");
+     hasLoadedOrder.current=true;
+    }
     if(paymentReturn&&returnTxRef&&loadedOrder?.payment_method==="flutterwave"&&loadedOrder.payment_status!=="paid"&&verifiedReturnRef.current!==returnTransactionId){
      verifiedReturnRef.current=returnTransactionId;
      const verifyResponse=await fetch(`${api}/api/customer/orders/${encodeURIComponent(id)}/payment/verify`,{
