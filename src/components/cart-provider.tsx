@@ -66,12 +66,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setReady(true);
     };
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event: string, session: { user: { id: string } } | null) => {
       loadForUser(session?.user.id ?? null);
     });
 
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      loadForUser(session?.user.id ?? null);
+    void supabase.auth.getSession().then((result: { data: { session: { user: { id: string } } | null } }) => {
+      loadForUser(result.data.session?.user.id ?? null);
     });
 
     return () => {
