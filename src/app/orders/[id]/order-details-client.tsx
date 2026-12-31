@@ -30,6 +30,8 @@ export default function OrderDetailsClient() {
  const [order,setOrder]=useState<Order|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
+ const [refreshError,setRefreshError]=useState("");
+ const hasLoadedOrder=useRef(false);
  const [review,setReview]=useState<{rating:number;comment:string;created_at:string}|null>(null);
  const [reviewRating,setReviewRating]=useState(0);
  const [hoverReviewRating,setHoverReviewRating]=useState(0);
@@ -68,7 +70,12 @@ export default function OrderDetailsClient() {
      const refreshedPayload=await refreshed.json().catch(()=>({}));
      if(refreshed.ok)loadedOrder=refreshedPayload.order||loadedOrder;
     }
-    if(active)setOrder(loadedOrder);
+    if(active){
+     setOrder(loadedOrder);
+     setError("");
+     setRefreshError("");
+     hasLoadedOrder.current=Boolean(loadedOrder);
+    }
     if(loadedOrder?.payment_method==="flutterwave"&&loadedOrder.payment_status==="paid")clearCart();
     if(loadedOrder?.status==="completed"&&!reviewChecked.current){
      setReviewLoading(true);
@@ -79,7 +86,12 @@ export default function OrderDetailsClient() {
      reviewChecked.current=true;
      if(active)setReviewLoading(false);
     }
-   }catch(e){if(active){setError(e instanceof Error?e.message:"Unable to load this order.");setReviewLoading(false);}}
+   }catch(e){if(active){
+    const message=e instanceof Error?e.message:"Unable to load this order.";
+    if(hasLoadedOrder.current)setRefreshError(message);
+    else setError(message);
+    setReviewLoading(false);
+   }}
    finally{if(active)setLoading(false);}
   }
   void load();
@@ -151,6 +163,7 @@ export default function OrderDetailsClient() {
    {order.status==="ready"&&order.pickup_code&&<div className="mt-6 rounded-2xl border border-[#bfe1bd] bg-[#f0faef] p-5 text-center"><p className="text-[10px] font-extrabold tracking-wider text-[#397b40]">YOUR PICKUP CODE</p><p className="mt-2 font-[family-name:var(--font-space-grotesk)] text-4xl font-bold tracking-[8px] text-[#245e2b]">{order.pickup_code}</p><p className="mt-2 text-xs text-[#547b57]">Show this code to the vendor when collecting your order.</p></div>}
   </section>
   {order.status==="pending"&&order.payment_status==="unpaid"&&<section className="no-print mt-4 rounded-2xl border border-[#f2d8c8] bg-[#fff8f3] p-5"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-bold">Need to change your mind?</h2><p className="mt-1 text-xs leading-5 text-[#8d7566]">You can cancel while the vendor has not accepted this order. Reserved stock will be released. Online payments that settle after cancellation are routed into the refund process.</p></div><button type="button" onClick={()=>setCancelConfirmOpen(true)} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-bold text-red-600 hover:bg-red-50"><XCircle size={15}/>Cancel order</button></div>{cancelError&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">{cancelError}</p>}</section>}
+  {refreshError&&order&&<p role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">Connection interrupted. Your last saved order details remain visible. Reconnecting automatically. ({refreshError})</p>}
   {cancelConfirmOpen&&<div className="no-print fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!cancelBusy)setCancelConfirmOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="cancel-order-title" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"><h2 id="cancel-order-title" className="text-lg font-bold">Cancel this order?</h2><p className="mt-2 text-sm leading-6 text-[#756b63]">The vendor will no longer prepare this order. Any stock reserved for it will be returned. If an online payment settles late, it will be handled by the refund process.</p>{cancelError&&<p role="alert" className="mt-3 text-xs text-red-600">{cancelError}</p>}<div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" disabled={cancelBusy} onClick={()=>setCancelConfirmOpen(false)} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700">Keep order</button><button type="button" disabled={cancelBusy} onClick={cancelOrder} className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{cancelBusy?"Cancelling…":"Yes, cancel order"}</button></div></section></div>}
   <section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5"><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Items ordered</h2><div className="mt-4 space-y-3">{order.items?.map((item,index)=><div key={index} className="space-y-1"><div className="flex justify-between gap-3 text-sm"><span className="text-[#726960]">{item.quantity} × {item.name}</span><strong>{money(item.price*item.quantity)}</strong></div><p className="ml-4 text-[10px] text-[#8d837b]">Base price: {money(item.base_price??item.price)} each</p>{item.customizations&&item.customizations.length>0&&<div className="ml-4 space-y-1">{item.customizations.map((choice,choiceIndex)=><p key={choice.group_name+choice.option_name+choiceIndex} className="text-[11px] text-[#8b6b55]">{choice.group_name}: {choice.quantity} × {choice.option_name} · {money(choice.subtotal)}</p>)}</div>}{item.special_instructions&&<p className="ml-4 rounded-lg bg-[#fff8f2] px-3 py-2 text-[11px] text-[#8b6b55]">Preparation: {item.special_instructions}</p>}</div>)}</div><div className="my-4 border-t border-[#eee9e5]"/><div className="flex justify-between text-sm"><span className="text-[#817971]">Food subtotal</span><strong>{money(order.subtotal_price??(order.total_price-(order.service_fee||0)))}</strong></div><div className="mt-2 flex justify-between text-sm"><span className="text-[#817971]">Service fee</span><strong>{(order.service_fee||0)===0?"Free":money(order.service_fee||0)}</strong></div><div className="my-3 border-t border-[#eee9e5]"/><div className="flex justify-between text-sm"><span className="text-[#817971]">Total</span><strong className="text-lg">{money(order.total_price)}</strong></div></section>
   <section className="mt-4 rounded-2xl border border-[#eee9e5] bg-white p-5"><h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold">Pickup & payment</h2><div className="mt-4 flex gap-3"><MapPin size={17} className="mt-0.5 text-[#ff6b00]"/><div><p className="text-xs font-bold">Pickup point</p><p className="mt-1 text-sm text-[#756b63]">{order.pickup_point}</p>{order.pickup_instructions&&<p className="mt-1 text-xs text-[#8d837b]">{order.pickup_instructions}</p>}</div></div><div className="mt-4 flex gap-3"><ShieldCheck size={17} className="mt-0.5 text-[#ff6b00]"/><div><p className="text-xs font-bold">{label(order.payment_method)} · {label(order.payment_status)}</p><p className="mt-1 text-xs text-[#8d837b]">{order.payment_method==="flutterwave"?(order.payment_status==="paid"?"Flutterwave has confirmed your payment. The vendor can now process your order.":order.payment_status==="expired"?"The 15-minute payment window expired. Your reserved stock has been released.":order.payment_status==="refunded"?"Your online payment has been refunded.":order.payment_status==="refund_pending"?"Your refund is being processed.":"Complete online payment within 15 minutes. The vendor will only receive your order after payment is verified."):"Pay the vendor when you collect your order."}</p></div></div>{order.payment_method==="flutterwave"&&order.payment_status==="unpaid"&&order.status==="pending"&&<div className="mt-5"><button onClick={continuePayment} disabled={paymentBusy} className="w-full rounded-xl bg-[#ff6b00] px-4 py-3 text-xs font-extrabold text-white disabled:opacity-60">{paymentBusy?"Preparing secure checkout…":"Continue to Flutterwave payment"}</button></div>}{paymentError&&<p role="status" className="mt-3 rounded-lg bg-[#fff8f2] p-3 text-xs text-[#9a531d]">{paymentError}</p>}</section>
